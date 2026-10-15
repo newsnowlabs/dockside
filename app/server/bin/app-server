@@ -716,7 +716,10 @@ my $spa_shell_or_login = sub ($c) {
       }
    }
 
-   return _render_spa_shell( $c, $User, _parent_fqdn($c) );
+   # _render_spa_shell dies with an Exception when it cannot assemble the page; _render_error
+   # logs it and answers with its status.
+   return try { _render_spa_shell( $c, $User, _parent_fqdn($c) ) }
+   catch { _render_error( $c, $_ ) };
 };
 
 $authed->any( '/' => $spa_shell_or_login );
