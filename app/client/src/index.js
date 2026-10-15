@@ -59,14 +59,14 @@ const router = createRouter({
          // freshly-defaulted form from the top down is more helpful than leaving
          // the user scrolled at a position whose content just changed meaning.
          if (to.query.profile !== from.query.profile) {
-            return { x: 0, y: 0 };
+            return { top: 0 };
          }
          // Any other query-only update on the same route (a single field edit,
          // or the containers-filter select) isn't a real navigation — don't yank
          // scroll position out from under whatever the user was doing.
          return false;
       }
-      return { x: 0, y: 0 };
+      return { top: 0 };
    },
    history: createWebHistory() // https://router.vuejs.org/guide/essentials/history-mode.html
 });
