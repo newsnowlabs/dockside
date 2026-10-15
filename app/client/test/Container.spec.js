@@ -210,3 +210,22 @@ describe('Container.vue launch status from either kind of server', () => {
       expect(wrapper.text()).not.toContain('Launch log');
    });
 });
+
+// The status chip names each server status, including a launch in progress (-2) and a failed
+// launch (-4), which otherwise show only through the chip's colour.
+describe('Container.vue status chip', () => {
+   const chipText = status => mountApp(Container, {
+      props: { container: makeContainer({ status }) },
+   }).find('.status-chip').text();
+
+   it.each([
+      [1, 'Started'],
+      [0, 'Stopped'],
+      [-1, 'Stopped'],
+      [-2, 'Launching'],
+      [-3, 'Removed'],
+      [-4, 'Launch failed'],
+   ])('labels status %i as %s', (status, label) => {
+      expect(chipText(status)).toBe(label);
+   });
+});

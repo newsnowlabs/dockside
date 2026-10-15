@@ -550,11 +550,20 @@ export default defineComponent({
      nameErrorText() {
         return "Name must be lower case, consist only of letters, digits and hyphens (but not successive hyphens), begin with a letter, and not be a bare 12- or 64-character hexadecimal string";
      },
-     // A status of -3 from the server means the reservation's container has already been
-     // destroyed but the reservation itself hasn't been reclaimed yet - distinct from a
-     // merely-stopped container, which still exists and can be restarted.
+     // The server's status for the devtainer, as a word. The chip is the one place a launch's
+     // state shows when the server sends no structured launch record (see launchRecord), so
+     // -2 (a launch in progress, no container yet) and -4 (a launch that failed, no container)
+     // keep their own labels rather than reading as "Stopped" with no Start button beside
+     // them. -3 means the reservation's container has been destroyed but the reservation
+     // itself hasn't been reclaimed yet - distinct from a merely stopped container (0) or one
+     // created but never started (-1), which still exist and can be started.
      statusLabel() {
-        return this.container.status === -3 ? 'Removed' : (this.container.status === 1 ? 'Started' : 'Stopped');
+        return {
+           1: 'Started',
+           [-2]: 'Launching',
+           [-3]: 'Removed',
+           [-4]: 'Launch failed',
+        }[this.container.status] || 'Stopped';
      },
      // Same started/neutral/danger theme colours as Sidebar.vue's own status dot (see
      // plugins/vuetify.js) - -3 (Removed) stays neutral like a plain stopped container; only
