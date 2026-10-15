@@ -55,6 +55,43 @@
    margin-right: 10px;
 }
 
+// Row proportions shared by the sidebar lists (Sidebar.vue, AdminSidebar.vue), each a
+// v-list with nav and density="compact". Vuetify sizes those at 13px titles in rows at
+// least 40px tall, 4px apart, which leaves the text small against its spacing and below
+// the 14-16px the rest of the app uses. These lists set 15px titles on a 20px line in
+// 32px rows 2px apart, and 13px section headings, with more space above each later
+// section's heading than between rows. Every selector starts .v-list.sidebar-list so
+// that it outranks Vuetify's own density and nav rules, whichever stylesheet loads last.
+.v-list.sidebar-list {
+   .v-list-item {
+      min-height: 32px;
+   }
+
+   .v-list-item:not(:first-child),
+   .v-list-group__items > .v-list-item {
+      margin-top: 2px;
+   }
+
+   .v-list-group:not(:first-child) > .v-list-item {
+      margin-top: 12px;
+   }
+
+   .v-list-item-title {
+      font-size: 0.9375rem;
+      line-height: 1.25rem;
+   }
+
+   // Section headings: small, bold, spaced-out uppercase, a size below the item
+   // titles, so they read as labels for the rows beneath rather than as rows.
+   .sidebar-heading {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1rem;
+      text-transform: uppercase;
+   }
+}
+
 // Colors every bare <code> tag app-wide (only SSHInfo.vue's prose uses bare
 // <code> today). Deliberately not `pre code`: the <pre> blocks are real
 // copy-paste command output, styled on their own terms (see SSHInfo.vue's

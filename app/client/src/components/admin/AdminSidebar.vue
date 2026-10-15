@@ -12,11 +12,13 @@
       :permanent="$vuetify.display.mdAndUp"
       width="260"
    >
-      <v-list nav density="compact" v-model:opened="openSections">
+      <v-list nav density="compact" class="sidebar-list" v-model:opened="openSections">
          <v-list-group v-for="section in visibleSections" :key="section.type" :value="section.type">
             <template #activator="{ props: activatorProps, isOpen }">
-               <v-list-item v-bind="activatorProps" class="sb-section-heading">
-                  <span class="sb-title-row">
+               <v-list-item v-bind="activatorProps">
+                  <!-- A plain span rather than <v-list-item-title>: it holds both the
+                       label and the expand/collapse caret on one line. -->
+                  <span class="sb-title-row sidebar-heading">
                      {{ section.label }}
                      <v-icon :icon="mdiChevronRight" size="16" class="sb-caret" :class="{ 'sb-caret--open': isOpen }"></v-icon>
                   </span>
@@ -172,22 +174,8 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-   .sb-section-heading {
-      margin-top: 8px;
-   }
-
-   // A plain span rather than <v-list-item-title> - it holds both the
-   // label and the expand/collapse caret (below) on one line, styled here
-   // directly rather than via the row's own title styling.
-   .sb-title-row {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
-   }
-
    .sb-add {
-      font-size: 11.5px;
+      font-size: 0.8125rem;
       font-weight: 600;
       color: rgb(var(--v-theme-primary));
 

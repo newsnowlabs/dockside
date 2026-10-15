@@ -12,9 +12,9 @@
       :permanent="$vuetify.display.mdAndUp"
       width="260"
    >
-      <v-list nav density="compact">
+      <v-list nav density="compact" class="sidebar-list">
          <v-list-item class="sb-heading" @click="onSelect(() => goHome(false))">
-            <v-list-item-title>My devtainers</v-list-item-title>
+            <v-list-item-title class="sidebar-heading">My devtainers</v-list-item-title>
          </v-list-item>
          <!-- Collapsed while launching: with a long devtainers list, showing it in
               full here would push the profile links below out of reach without
@@ -34,9 +34,9 @@
          </template>
       </v-list>
 
-      <v-list nav density="compact" v-if="canLaunch && profileNames.length">
+      <v-list nav density="compact" class="sidebar-list" v-if="canLaunch && profileNames.length">
          <v-list-item class="sb-heading" @click="onSelect(() => goToContainer('new', 'prelaunch'))">
-            <v-list-item-title>Launch new</v-list-item-title>
+            <v-list-item-title class="sidebar-heading">Launch new</v-list-item-title>
          </v-list-item>
          <!-- Collapsed while viewing a non-empty devtainers list (isContainerSection:
               '/' or an existing devtainer's own page) — the mirror image of the
@@ -129,14 +129,11 @@ export default defineComponent({
 
 <style lang="scss" scoped>
    .sb-heading :deep(.v-list-item-title) {
-      // Small-caps section label (Slack/Linear/Notion-style sidebar convention):
-      // small, muted, spaced-out uppercase reads as a label for the section
-      // rather than a list item, without the admin sidebar's much stronger
-      // black-uppercase treatment (too heavy for everyday use here).
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      // Section labels take their size and spacing from index.scss's
+      // .sidebar-heading, shared with the admin sidebar; here they are muted,
+      // which reads as a label for the section rather than a list item, without
+      // the admin sidebar's stronger full-ink treatment (too heavy for everyday
+      // use here).
       color: rgb(var(--v-theme-ink-soft));
    }
 
