@@ -7,7 +7,6 @@
         duplicated here. -->
    <div class="main">
       <template v-if="filteredContainers.length > 0">
-         <a v-if="isSelected" v-on:click="goBackOrHome(true)" class="view-containers" href="javascript:">&lt; Back</a>
          <Welcome v-if="!isSelected"/>
 
          <div class="container-list">
