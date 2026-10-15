@@ -8,8 +8,8 @@
   `app/server/lib` at startup — a file edit alone changes nothing until the process(es) that
   loaded it are restarted (Perl modules compile once at process start, no hot-reload). Restart
   by what you touched:
-  - `app/server/lib/{App,App/Metadata,User,Reservation,Reservation/*,Data,Util,Exception,
-    Profile,Containers,Request}.pm`, `app/server/bin/app-server` → **all three, as three
+  - `app/server/lib/{App,App/ClientBuild,App/Metadata,User,Reservation,Reservation/*,Data,Util,
+    Exception,Profile,Containers,Request}.pm`, `app/server/bin/app-server` → **all three, as three
     separate invocations** — `s6-svc` (and `s6-svstat`) take exactly one `servicedir` argument
     each; passing all three paths to a single call silently restarts (or checks) only the
     first and drops the rest with a warning, no error:

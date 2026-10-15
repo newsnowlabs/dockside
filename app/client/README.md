@@ -8,7 +8,7 @@ with Vite and served by the Dockside server.
 ```sh
 cd dockside/app/client
 npm install        # install dependencies
-npm run build      # build dist/ (served by the Dockside server)
+npm run build      # build dist/ (the server serves dist/assets/ and reads dist/manifest.json)
 npm run start      # watch and rebuild on change
 ```
 
@@ -17,20 +17,20 @@ Lint and build checks also run from the repo root: `./test.sh --only vue`,
 
 ## Build outputs
 
-`npm run build` emits two files at fixed paths that the client expects the server
-to serve as separately-cacheable assets:
+`npm run build` puts every built file - the entry module, lazy-loaded chunks such as
+the admin screens, their stylesheets, source maps, fonts - in
+`dist/assets/<name>-<hash>.<ext>`, named with a hash of its content. The server serves
+them at `/assets/<file>`, before login, cached for a long time.
 
-- `dist/main.css`, served at `/assets/main.css` (before login);
-- `dist/assets/main.js`, an ES module served at `/assets/main.js` (after login) and
-  loaded with `<script type="module">`.
+It also writes `dist/manifest.json`, Vite's build manifest. The server reads it to find
+the entry module (the one chunk marked `isEntry`) and that entry's stylesheets, and
+writes them into the page as `<script type="module" src="/assets/...">` and
+`<link rel="stylesheet" href="/assets/...">`. Lazy-loaded chunks import the entry by the
+same hashed name, so the browser loads it once.
 
-Every other built file (lazy-loaded chunks such as the admin screens, source maps,
-fonts) goes to `dist/assets/<name>-<hash>.<ext>`, served at `/assets/<file>`.
-
-`main.js` must stay under `dist/assets/`, matching its URL: the browser resolves
-`main.js`'s dynamic `import()` chunk paths relative to `main.js`'s own URL
-(`/assets/main.js`), so its place on disk must match that URL for those paths to
-resolve. See `vite.config.js` for details.
+The entry must stay under `dist/assets/` with the chunks: the browser resolves the
+entry's dynamic `import()` paths relative to its own URL, so its place on disk must
+match that URL. See `vite.config.js` for details.
 
 ## Layout
 

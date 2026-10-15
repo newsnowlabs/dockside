@@ -31,6 +31,7 @@ use Reservation;   # ->load and the in-flight accessors below - restart-recovery
                     # only (every route still reaches Reservation exclusively through User.pm)
 use App;   # split_args, and the asset/header helpers _send_branded_page/
            # _render_spa_shell below reuse
+use App::ClientBuild;   # the built client's entry files, read from its build manifest
 use App::Metadata;   # $c-native, not adapter-backed - see its own route below
 use App::Shutdown;   # the graceful-exit latch and drain - configured pre-fork, below
 
@@ -231,13 +232,24 @@ sub _reply_file ($c, $path, $cache_control = undef) {
    return $c->reply->file($path);
 }
 
+# Stylesheet links for the client entry's own stylesheets, which carry the fonts and base styles
+# the branded and login pages use. A page that cannot name them still renders, unstyled, so a
+# broken client build cannot lock anyone out of the login form; the reason is logged.
+sub _client_stylesheet_links () {
+   my $entry = eval { App::ClientBuild::entry( $CONFIG->{'clientDistPath'} ) };
+   unless ($entry) {
+      flog("app-server: page rendered without the client stylesheets: $@");
+      return '';
+   }
+   return join( '', map {qq{<link rel="stylesheet" href="$_">\n}} @{ $entry->{'css'} } );
+}
+
 sub _send_branded_page ($c, $code, $class, $body_html) {
-   my $css_v = App::_asset_version('main.css');
-   my $page  = App::get_header()
-             . "<style>\n" . App::get_asset('signin.css') . "\n</style>\n"
-             . "</head><body>\n"
-             . qq{<link rel="stylesheet" href="/assets/main.css?v=$css_v">\n}
-             . '<div class="container"><div class="branded ' . $class . '"><div class="dockside"></div>' . $body_html . "</div></div>\n</body></html>\n";
+   my $page = App::get_header()
+            . "<style>\n" . App::get_asset('signin.css') . "\n</style>\n"
+            . "</head><body>\n"
+            . _client_stylesheet_links()
+            . '<div class="container"><div class="branded ' . $class . '"><div class="dockside"></div>' . $body_html . "</div></div>\n</body></html>\n";
    $c->res->headers->cache_control('no-store');
    $c->res->headers->content_type('text/html');
    return $c->render( data => $page, status => $code );
@@ -285,8 +297,15 @@ sub _handle_login_form ($c, $parentFQDN) {
 }
 
 sub _render_spa_shell ($c, $User, $parentFQDN) {
-   my $css_v = App::_asset_version('main.css');
-   my $page  = App::get_header() . qq{<link rel="stylesheet" href="/assets/main.css?v=$css_v">\n};
+   # The app cannot start without its entry module, so a client build this cannot read fails the
+   # page with a 500 naming the problem, rather than serving a page that loads nothing.
+   my $entry = eval { App::ClientBuild::entry( $CONFIG->{'clientDistPath'} ) }
+      or die Exception->new(
+         'msg'    => 'The web client build is missing or unreadable',
+         'dbg'    => "App::ClientBuild::entry: $@",
+         'status' => 500,
+      );
+   my $page = App::get_header() . join( '', map {qq{<link rel="stylesheet" href="$_">\n}} @{ $entry->{'css'} } );
    try {
       # Must not contain a literal '<': every string in here (a user's display name via
       # 'viewers', etc.) is attacker-controlled, and an unescaped '<' lets a crafted value
@@ -321,21 +340,17 @@ sub _render_spa_shell ($c, $User, $parentFQDN) {
       );
    };
    $page .= '</head>' . '<body data-spy="scroll" data-target=".sidebar">' . "\n" . "<div id='app'><router-view></router-view></div>\n";
-   # 'assets/main.js', not 'main.js': its on-disk path under the client's dist
-   # folder, where the /assets/main.js route below reads it from.
-   my $js_v = App::_asset_version('assets/main.js');
-   # type="module": the client build emits main.js as an ES module, whose
+   # type="module": the client build emits its entry as an ES module, whose
    # dynamic import() call sites (App.vue's lazy-loaded AdminMain) load
    # separately built chunks. A classic script tag cannot parse ES-module
    # syntax. A module script runs after the document has finished parsing,
    # as a classic script at the very end of <body> would.
-   $page .= qq{<script type="module" src="/assets/main.js?v=$js_v"></script>\n} . "</body></html>\n";
-   # no-store, not just unset: this page embeds the current build's
-   # /assets/main.js?v=... URL, and those assets are served
-   # 'public, max-age=31536000, immutable' (see the /assets/main.js route
-   # below) - a browser that caches this shell would keep pointing at a
-   # stale, no-longer-current build indefinitely, since the immutable asset
-   # headers give it no reason to ever revalidate the URL it already has.
+   $page .= qq{<script type="module" src="$entry->{'js'}"></script>\n} . "</body></html>\n";
+   # no-store, not just unset: this page names the current build's hashed
+   # files, which are served 'public, max-age=31536000, immutable' (see the
+   # /assets/:file route below) - a browser that cached this page would keep
+   # loading a superseded build, since nothing would tell it to fetch the
+   # page again.
    $c->res->headers->cache_control('no-store');
    $c->res->headers->content_type('text/html');
    return $c->render( data => $page, status => 200 );
@@ -467,8 +482,8 @@ my $routes = $app->routes;
 # Deliberately does NOT reject an unauthenticated (not-logged-in) request at
 # all, GET or POST - only missing/invalid globalCookie does that
 # unconditionally. Everything else about login state is route-specific:
-# static assets are served regardless (main.css, favicon, ico/*), main.js
-# requires login, _require_login above content-negotiates a 401/redirect for
+# static assets are served regardless (every built client file, favicon,
+# ico/*), _require_login above content-negotiates a 401/redirect for
 # API routes, and the SPA-shell/login route below is the only place that
 # actually treats a not-logged-in POST as a login form submission - scoped there
 # deliberately, not bridge-wide: a real browser's own login form only ever POSTs back to
@@ -625,46 +640,20 @@ $authed->get( '/ico/:file' => [ file => qr/[a-z0-9\-_]+\.svg/ ] => sub ($c) {
    _reply_file( $c, "$CONFIG->{'assetsPath'}/ico/" . $c->stash('file') );
 } );
 
-# Served pre-auth too (reachable regardless of login state, like the routes
-# above - only the $authed bridge's own globalCookieRequired gate applies) so
-# the also-pre-auth login page can link to it same-origin instead of an
-# external CDN. main.js has no pre-auth reader, so it stays gated below with
-# the rest of the authenticated app's assets.
-$authed->get( '/assets/main.css' => sub ($c) {
-   _reply_file( $c, "$CONFIG->{'clientDistPath'}/main.css", 'public, max-age=31536000, immutable' );
-} );
-
-# Gated on login (unlike main.css above) - matches the original's own
-# placement, after the "not logged in" branch's own redirect-to-'/' handling.
-# A not-logged-in request here hits that same fate: redirected to '/', not a
-# 401 - stale cached references (e.g. after logout) should land on the login
-# page like any other pre-auth page view, not error.
-$authed->get( '/assets/main.js' => sub ($c) {
-   my $User = $c->stash('user');
-   unless ( $User->username ) {
-      $c->res->headers->add( 'Cache-Control', 'no-store' );
-      $c->res->headers->location('/');
-      return $c->render( text => "Redirecting to / ...\n", status => 302 );
-   }
-   # dist/assets/main.js, not dist/main.js: vite.config.js emits main.js
-   # under assets/ so that its on-disk location matches this /assets/main.js
-   # URL. The browser resolves main.js's dynamic import() chunk paths
-   # relative to that URL, and they are written relative to main.js's place
-   # in dist/, so the two must agree.
-   _reply_file( $c, "$CONFIG->{'clientDistPath'}/assets/main.js", 'public, max-age=31536000, immutable' );
-} );
-
-# Every other file the client build emits under dist/assets/: chunks, source
-# maps and fonts, each with a content hash in its name (assetFileNames and
-# chunkFileNames in vite.config.js), so there is no fixed name to route. Without
-# this route a request for one would reach the SPA catch-all below and be
-# answered with HTML and a 200, which a browser expecting a font or a module
-# fails on silently. Served before login, like main.css: main.css's @font-face
-# rules reference the font files, and the login page uses main.css.
+# Every file the client build emits under dist/assets/: the entry module,
+# lazy-loaded chunks, stylesheets, source maps and fonts, each with a content
+# hash in its name (see vite.config.js), so a file's URL changes whenever its
+# content does and a long immutable lifetime is safe. Without this route a
+# request for one would reach the SPA catch-all below and be answered with HTML
+# and a 200, which a browser expecting a font or a module fails on silently.
+# Served before login (only the $authed bridge's globalCookieRequired gate
+# applies): the login page links the entry's stylesheets, whose @font-face
+# rules reference the font files. The files are the client's own code, which is
+# public in this repository.
 #
 # The filename match is generic rather than a list of extensions, because the
 # build puts every asset type there. It needs a repeated (?:\.[\w\-]+)+, not a
-# single \.\w+: source maps are named like main.js.map, and Mojolicious requires
+# single \.\w+: source maps are named like index-<hash>.js.map, and Mojolicious requires
 # the whole path segment to match. The pattern cannot match a '/' or a bare '..'
 # (which has no leading [\w\-]+), so it only ever names a single flat file
 # under dist/assets/.
@@ -716,8 +705,8 @@ my $spa_shell_or_login = sub ($c) {
       }
    }
 
-   # _render_spa_shell dies with an Exception when it cannot assemble the page; _render_error
-   # logs it and answers with its status.
+   # _render_spa_shell dies with an Exception when it cannot assemble the page (an unreadable
+   # client build, or the page's own data); _render_error logs it and answers with its status.
    return try { _render_spa_shell( $c, $User, _parent_fqdn($c) ) }
    catch { _render_error( $c, $_ ) };
 };

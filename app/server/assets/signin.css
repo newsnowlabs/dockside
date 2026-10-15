@@ -1,8 +1,8 @@
 /* Standalone, hand-written CSS for the server-rendered branded and login
-   pages - these render with no Vue/Vuetify JS ever loaded. They link
-   main.css, but their markup uses no Vuetify components, and Vuetify's
-   runtime-injected --v-theme-* custom properties (set by createVuetify() on
-   app mount) are never present here. Values below are copied from this
+   pages - these render with no Vue/Vuetify JS ever loaded. They link the
+   client's entry stylesheets, but their markup uses no Vuetify components,
+   and Vuetify's runtime-injected --v-theme-* custom properties (set by
+   createVuetify() on app mount) are never present here. Values below are copied from this
    app's own design tokens (plugins/vuetify.js's LIGHT_COLORS, and
    DARK_COLORS for the dark page background) rather than Vuetify's generic
    defaults, so this page reads as the same product.

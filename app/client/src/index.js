@@ -81,6 +81,33 @@ const router = createRouter({
    history: createWebHistory() // https://router.vuejs.org/guide/essentials/history-mode.html
 });
 
+// A chunk this page loads on demand (the admin screens) is missing when the
+// server has been upgraded since the page loaded: the page still names the
+// previous build's files, and each build replaces them. Vite raises
+// vite:preloadError when such a load fails; reloading fetches the page for the
+// current build. Reloads at most once in RELOAD_WINDOW_MS, so a chunk missing
+// for another reason surfaces as the error rather than a reload loop.
+const RELOAD_KEY = 'dockside:preloadErrorReloadAt';
+const RELOAD_WINDOW_MS = 10000;
+window.addEventListener('vite:preloadError', (event) => {
+   let last = 0;
+   try {
+      last = Number(sessionStorage.getItem(RELOAD_KEY)) || 0;
+   }
+   catch (e) {
+      return; // No session storage: without the loop guard, let the error stand.
+   }
+   if (Date.now() - last < RELOAD_WINDOW_MS) return;
+   try {
+      sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+   }
+   catch (e) {
+      return;
+   }
+   event.preventDefault();
+   window.location.reload();
+});
+
 // createApp() is Vue 3's app-instance entry point: router and store are wired
 // up as installable plugin instances (`app.use(router)`, `app.use(store)`).
 const app = createApp({

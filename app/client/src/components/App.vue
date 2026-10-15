@@ -69,7 +69,7 @@ import AdminSidebar from '@/components/admin/AdminSidebar';
 // Lazy rather than a static import: AdminMain pulls in UserDetail/RoleDetail/
 // ProfileDetail, which in turn pull in PermissionsEditor/ResourcesEditor/
 // SshEditor/JsonEditor - the entire admin-panel surface. A static import here
-// puts all of that in every visitor's initial main.js, including non-admin
+// puts all of that in every visitor's initial entry module, including non-admin
 // users who can never reach /admin. defineAsyncComponent's loader only runs
 // the first time the component actually renders, and it's only rendered
 // under v-if="isAdminRoute || isAccountRoute" below, so the chunk is fetched

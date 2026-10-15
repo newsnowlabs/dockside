@@ -2,7 +2,6 @@ package App;
 
 use v5.36;
 
-use Digest::SHA qw(sha256_hex);
 use URI::Escape;
 use Util qw(flog);
 use Data qw($CONFIG);
@@ -42,18 +41,6 @@ sub get_client_asset ($filename) {
    my $contents = <$FH>;
    close $FH;
    return $contents;
-}
-
-# A short, opaque cache-buster for a built client asset: a hash of its mtime+size (a cheap
-# stat, no file read). It changes on every rebuild — including dev rebuilds with no git
-# commit — so an immutable-cached asset URL is refreshed exactly when the file changes.
-# Not the git version: that wouldn't change on a dev rebuild and needlessly reveals the
-# commit (the version is already in window.dockside.version for traceability). Falls back
-# to 'missing' only if the file is absent (a broken deploy — the asset route 404s too, so
-# the value is moot); that just avoids an undef-interpolation warning at page render.
-sub _asset_version ($filename) {
-   my @st = stat("$CONFIG->{'clientDistPath'}/$filename");
-   return @st ? substr( sha256_hex("$st[9]-$st[7]"), 0, 12 ) : 'missing';
 }
 
 sub get_header ($title = undef) {

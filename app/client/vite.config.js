@@ -3,18 +3,16 @@ import vue from '@vitejs/plugin-vue';
 import vuetify, { transformAssetUrls } from 'vite-plugin-vuetify';
 import path from 'path';
 
-// No index.html: the server serves the SPA's HTML page itself and expects
-// two build outputs by fixed name - dist/main.css, which it serves at
-// /assets/main.css (before login), and dist/assets/main.js, an ES module it
-// serves at /assets/main.js (after login) and loads with
-// <script type="module">. Those two paths are a contract with the server,
-// not just build output, so entryFileNames/assetFileNames below must keep
-// producing exactly them. Every other built file (lazy-loaded chunks such as
-// the admin screens, source maps, fonts) goes to
-// dist/assets/<name>-<hash>.<ext>, which the server serves at
-// /assets/<file>. cssCodeSplit keeps CSS output to the single main.css file
-// that shape requires, regardless of how many JS chunks Rollup produces (see
-// README's "Build outputs").
+// No index.html: the server writes the SPA's HTML page itself. Its contract
+// with this build is dist/manifest.json, Vite's build manifest: the server
+// finds the one chunk marked isEntry and writes a <script type="module"> for
+// its `file` and a stylesheet link for each name in its `css` list. Every
+// built file - the entry, lazy-loaded chunks such as the admin screens, their
+// stylesheets, source maps, fonts - goes to dist/assets/<name>-<hash>.<ext>,
+// which the server serves at /assets/<file>, before login, with a long
+// immutable cache lifetime: a file's name changes whenever its content does.
+// A lazy-loaded chunk imports the entry by its hashed name, the same URL the
+// page's script tag uses, so the browser loads the entry once.
 //
 // JS output is Rollup's default ES-module format, so `import()` call sites
 // (App.vue's lazy AdminMain, see that file's own comment) become genuine
@@ -39,8 +37,8 @@ export default defineConfig({
    // only those imports - no need to hand-import every v-* component. This is
    // a compile-time source transform (adds import statements before Rollup
    // ever runs), so it's unaffected by this app's output-bundling shape
-   // (cssCodeSplit, entryFileNames/chunkFileNames below) - those are
-   // output-bundling settings, not import resolution.
+   // (entryFileNames/chunkFileNames below) - those are output-bundling
+   // settings, not import resolution.
    // styles.configFile compiles Vuetify's own component CSS from its Sass
    // source instead of importing precompiled CSS, so src/settings.scss's
    // $body-font-family override (IBM Plex Sans) reaches every Vuetify
@@ -69,32 +67,31 @@ export default defineConfig({
       outDir: 'dist',
       emptyOutDir: true,
       sourcemap: true,
-      cssCodeSplit: false,
+      // Pinned to dist/manifest.json, the path the server reads: Vite's own
+      // default location for the manifest has differed between versions.
+      // dist/ itself is not served; only dist/assets/ is.
+      manifest: 'manifest.json',
       rollupOptions: {
          input: path.resolve(__dirname, 'src/index.js'),
          output: {
             // Rollup's default ES-module output ('export ...'/'import(...)')
             // is what makes code-splitting possible at all (see this file's
             // top comment). An ES-module bundle needs a module script, so
-            // the server must load main.js with <script type="module">.
+            // the server must load the entry with <script type="module">.
             //
-            // entryFileNames must keep main.js under 'assets/', not at the
+            // The entry must stay under 'assets/' with the chunks, not at the
             // dist root: the browser resolves a dynamic import() chunk's
             // path relative to the *URL* of the module that imports it, not
-            // relative to dist/ on disk. The server serves main.js at URL
-            // /assets/main.js, so its on-disk place must match that URL. A
-            // dist-root main.js would get chunk paths written relative to
-            // the dist root (plain 'assets/[name]-[hash].js'), which the
-            // browser would resolve against /assets/main.js's URL to
-            // /assets/assets/[name]-[hash].js and fail ("Failed to fetch
-            // dynamically imported module"). With main.js under
-            // dist/assets/, Rollup's on-disk chunk paths and the browser's
-            // URL-relative resolution agree.
-            entryFileNames: 'assets/main.js',
+            // relative to dist/ on disk. The server serves dist/assets/ at
+            // /assets/, so an entry under dist/assets/ has an on-disk place
+            // that matches its URL. A dist-root entry would get chunk paths
+            // written relative to the dist root ('assets/[name]-[hash].js'),
+            // which the browser would resolve against the entry's /assets/
+            // URL to /assets/assets/[name]-[hash].js and fail ("Failed to
+            // fetch dynamically imported module").
+            entryFileNames: 'assets/[name]-[hash].js',
             chunkFileNames: 'assets/[name]-[hash].js',
-            assetFileNames: (assetInfo) => (
-               assetInfo.names?.includes('style.css') ? 'main.css' : 'assets/[name]-[hash][extname]'
-            ),
+            assetFileNames: 'assets/[name]-[hash][extname]',
          },
       },
    },
