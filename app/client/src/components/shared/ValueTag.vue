@@ -1,7 +1,8 @@
 <template>
    <!-- A v-select-style trigger (short, explicit closed-state text) that
-        opens a menu of three full-sentence choices for the three states
-        (null/1/0).
+        opens a menu of three choices for the three states: Deny (0),
+        Grant (1), and an inherit or not-set choice (null) whose label states
+        what it means in context.
         The inherited value's *source* (role vs system default) is stated
         explicitly wherever that's ambiguous, rather than relying on colour
         alone to distinguish "inherited (denied)" states that can arise from

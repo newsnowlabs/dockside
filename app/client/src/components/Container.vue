@@ -784,7 +784,7 @@ export default defineComponent({
         return this.routers.some(r => r.type === 'ssh') ? 'No IDE (SSH only)' : 'No IDE';
      },
      // Runs unconditionally at created() (not just for prelaunch/edit), and again
-     // whenever the container prop watcher below fires - form always mirrors the
+     // when the container prop watcher below re-syncs a plain view - form mirrors the
      // current record, so every field binds straight to form.X, matching
      // User/Role/Profile's own populateForm().
      initialiseForm() {
@@ -1055,8 +1055,9 @@ export default defineComponent({
      // store/index.js's updateContainers), so this component's own instance is
      // reused across polls (same v-for key) with a freshly-received container
      // object each time - re-sync form from it so a plain view stays live
-     // rather than frozen at mount, matching User/Role/Profile's own
-     // currentUserRecord watcher. Skipped in edit mode so a poll landing
+     // rather than frozen at mount, matching the record watchers in UserDetail,
+     // RoleDetail and ProfileDetail (currentUserRecord, currentRoleRecord,
+     // currentProfileRecord). Skipped in edit mode so a poll landing
      // mid-edit can't clobber unsaved changes, and in prelaunch mode, which
      // the $route watcher below re-hydrates on its own terms instead.
      container(c) {

@@ -84,8 +84,8 @@ export default defineComponent({
         // currentSectionType below) - e.g. landing directly on
         // /admin/roles/developer opens ROLES only, not all three. Bare
         // /admin (no :type at all) has no section to prefer, so nothing
-        // starts open. The $route watcher below is what keeps this in sync
-        // on navigation thereafter.
+        // starts open. The currentSectionType watcher below keeps this in
+        // sync on navigation thereafter.
         openSections: this.sectionTypeForRoute(this.$route) ? [this.sectionTypeForRoute(this.$route)] : [],
      };
   },
