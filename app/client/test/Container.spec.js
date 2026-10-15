@@ -73,7 +73,7 @@ describe('Container.vue remove button', () => {
 
    it('is hidden for a launch that failed with an exit code', () => {
       const wrapper = mountApp(Container, {
-         props: { container: makeContainer({ status: -4, createStatus: 125 }) },
+         props: { container: makeContainer({ status: -4, createStatus: '256' }) },
       });
       expect(removeButton(wrapper).isVisible()).toBe(false);
    });
@@ -196,7 +196,7 @@ describe('Container.vue launch status from either kind of server', () => {
    it('shows the launch log, and no launch progress, for a launch that failed with an exit code', () => {
       const wrapper = mountSelected({
          status: -4,
-         createStatus: 125,
+         createStatus: '256',
          dockerLaunchLogs: ['docker: Error response from daemon: manifest unknown.'],
       });
       expect(wrapper.text()).not.toContain('Launch progress');

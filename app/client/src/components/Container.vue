@@ -565,10 +565,10 @@ export default defineComponent({
         return 'neutral';
      },
      // A server reports a launch's status in createStatus in one of two forms: a structured
-     // record (stage, layers, entered, unresolved, error), or a plain number, the exit code of
-     // the launch command, with no further detail. Only the record has anything for the launch
-     // progress row to show, so every computed below reads it through this one, which is null
-     // for the plain number and while createStatus is absent.
+     // record (stage, layers, entered, unresolved, error), or the exit code of the launch
+     // command alone, which may arrive as a number or as a string such as '256'. Only the record
+     // has anything for the launch progress row to show, so every computed below reads it
+     // through this one, which is null for an exit code and while createStatus is absent.
      launchRecord() {
         const cs = this.container.createStatus;
         return (cs && typeof cs === 'object') ? cs : null;
