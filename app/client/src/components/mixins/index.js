@@ -107,8 +107,18 @@ const routing = {
       goHome: function (withQuery) {
          this.$router.push({ path: '/', query: (withQuery ? this.$route.query : undefined) }).catch(() => {});
       },
+      // Returns to the previous page when it is a page of this app, else
+      // replaces the current page with the devtainer list. The router's history
+      // state names the previous page only when the router itself navigated
+      // from it; for a page opened from a bookmark, a link or a new tab it is
+      // null, and going back would leave Dockside or do nothing.
       goBackOrHome: function () {
-         this.$router.go(-1);
+         if (this.$router.options.history.state.back) {
+            this.$router.go(-1);
+         }
+         else {
+            this.$router.replace({ path: '/' }).catch(() => {});
+         }
       },
       goToContainer(name, mode, replace) {
          const query = Object.assign({}, this.$route.query);
