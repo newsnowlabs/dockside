@@ -321,19 +321,14 @@ sub _render_spa_shell ($c, $User, $parentFQDN) {
       );
    };
    $page .= '</head>' . '<body data-spy="scroll" data-target=".sidebar">' . "\n" . "<div id='app'><router-view></router-view></div>\n";
-   # 'assets/main.js', not 'main.js': its on-disk path, matching where the
-   # /assets/main.js route below now actually reads it from (see that
-   # route's own comment).
+   # 'assets/main.js', not 'main.js': its on-disk path under the client's dist
+   # folder, where the /assets/main.js route below reads it from.
    my $js_v = App::_asset_version('assets/main.js');
-   # type="module": vite.config.js now emits main.js as a genuine ES module
-   # (rather than a self-contained IIFE) so its dynamic import() call sites
-   # (App.vue's lazy-loaded AdminMain) become real, separately-fetched chunks
-   # instead of being forced inline into one bundle (review.md #10) - a
-   # classic script tag can't parse ES-module syntax ("Unexpected token
-   # 'export'"), so this needs to say so explicitly. Behaviourally near-
-   # identical to before: module scripts execute after the document has
-   # finished parsing, same as this tag's existing placement at the very end
-   # of <body> already guaranteed for the classic-script case.
+   # type="module": the client build emits main.js as an ES module, whose
+   # dynamic import() call sites (App.vue's lazy-loaded AdminMain) load
+   # separately built chunks. A classic script tag cannot parse ES-module
+   # syntax. A module script runs after the document has finished parsing,
+   # as a classic script at the very end of <body> would.
    $page .= qq{<script type="module" src="/assets/main.js?v=$js_v"></script>\n} . "</body></html>\n";
    # no-store, not just unset: this page embeds the current build's
    # /assets/main.js?v=... URL, and those assets are served
@@ -651,41 +646,28 @@ $authed->get( '/assets/main.js' => sub ($c) {
       $c->res->headers->location('/');
       return $c->render( text => "Redirecting to / ...\n", status => 302 );
    }
-   # dist/assets/main.js, not dist/main.js: vite.config.js now emits main.js
-   # under assets/ too (see that file's own comment) so its on-disk location
-   # matches this /assets/main.js URL - needed for its own dynamic import()
-   # chunk paths (AdminMain, review.md #10) to resolve correctly in the
-   # browser.
+   # dist/assets/main.js, not dist/main.js: vite.config.js emits main.js
+   # under assets/ so that its on-disk location matches this /assets/main.js
+   # URL. The browser resolves main.js's dynamic import() chunk paths
+   # relative to that URL, and they are written relative to main.js's place
+   # in dist/, so the two must agree.
    _reply_file( $c, "$CONFIG->{'clientDistPath'}/assets/main.js", 'public, max-age=31536000, immutable' );
 } );
 
-# Vuetify + MDI font (Stage 3 of docs/plans/vue2-vue3-migration.md, dockside-admin
-# repo): unlike main.js/main.css above, Vite emits these under dist/assets/ with a
-# content hash in the filename (assetFileNames in vite.config.js), so there's no
-# fixed name to hardcode a route for the way main.js/main.css get one - without
-# this, a request for one fell through to the SPA catch-all below, which served
-# index.html (or the catch-all's own not-logged-in redirect) back with a 200
-# instead of the font, so the browser tried to parse HTML as a font and silently
-# failed - every MDI icon rendered as a missing-glyph box, the only symptom a
-# font-decode console warning, no request-level error. Ungated like main.css
-# (not main.js): fonts are referenced from main.css's own @font-face rules,
-# which are servable pre-auth, so the fonts they reference need to be too.
+# Every other file the client build emits under dist/assets/: chunks, source
+# maps and fonts, each with a content hash in its name (assetFileNames and
+# chunkFileNames in vite.config.js), so there is no fixed name to route. Without
+# this route a request for one would reach the SPA catch-all below and be
+# answered with HTML and a 200, which a browser expecting a font or a module
+# fails on silently. Served before login, like main.css: main.css's @font-face
+# rules reference the font files, and the login page uses main.css.
 #
-# The filename match itself is deliberately generic (any [name]-[hash].ext shape),
-# not a hardcoded font-extension whitelist (woff2/ttf/eot) - vite.config.js's
-# assetFileNames puts *anything* that isn't style.css under dist/assets/ with no
-# type restriction, so a whitelist here would just move the same silent-200-of-
-# index.html failure mode onto the next asset type Vite emits there (an image,
-# a source map, ...) instead of fixing it once. Needs a repeated
-# (?:\.[\w\-]+)+, not a single \.\w+ - vite.config.js's sourcemap: true emits
-# a sibling *.js.map/*.css.map next to every JS/CSS file (e.g. main.js.map),
-# and a single trailing extension only matches as far as "main.js", leaving
-# ".map" unconsumed - Mojolicious requires the whole segment matched, so that
-# fails the route and falls through to this same index.html-as-a-file bug for
-# every source map. [\w\-]+(?:\.[\w\-]+)+ still can't match a '/' or a '..'
-# segment (a bare '..' has no leading [\w\-]+ to match), so this stays scoped
-# to a single flat filename under dist/assets/ - same safety property the old
-# whitelist had, just not tied to specific extensions.
+# The filename match is generic rather than a list of extensions, because the
+# build puts every asset type there. It needs a repeated (?:\.[\w\-]+)+, not a
+# single \.\w+: source maps are named like main.js.map, and Mojolicious requires
+# the whole path segment to match. The pattern cannot match a '/' or a bare '..'
+# (which has no leading [\w\-]+), so it only ever names a single flat file
+# under dist/assets/.
 $authed->get( '/assets/:file' => [ file => qr/[\w\-]+(?:\.[\w\-]+)+/ ] => sub ($c) {
    _reply_file( $c, "$CONFIG->{'clientDistPath'}/assets/" . $c->stash('file'), 'public, max-age=31536000, immutable' );
 } );
