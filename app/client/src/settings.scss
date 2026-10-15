@@ -4,8 +4,8 @@
 // (buttons, headings, list items, ...) - see vite.config.js's `styles:
 // { configFile }` option, which is what triggers the Sass compile.
 // $heading-font-family defaults to $body-font-family, so this single
-// override covers both. IBM Plex Sans itself loads via a Google Fonts
-// <link> in app/server/assets/header.html.
+// override covers both. The IBM Plex font files are bundled from the
+// @fontsource packages imported in index.js.
 @forward 'vuetify/settings' with (
    $body-font-family: ('IBM Plex Sans', 'Segoe UI', system-ui, sans-serif),
 );
