@@ -1,10 +1,11 @@
-/* Standalone, hand-written CSS for the branded/login pages (app-server's
-   _send_branded_page) - these render server-side with no Vue/Vuetify JS ever
-   loaded, so they can't reach Vuetify's own component styles or its
+/* Standalone, hand-written CSS for the server-rendered branded and login
+   pages - these render with no Vue/Vuetify JS ever loaded. They link
+   main.css, but their markup uses no Vuetify components, and Vuetify's
    runtime-injected --v-theme-* custom properties (set by createVuetify() on
-   app mount, never present here). Values below are copied from this app's
-   own design tokens (plugins/vuetify.js's LIGHT_COLORS) rather than
-   Vuetify's generic defaults, so this page reads as the same product.
+   app mount) are never present here. Values below are copied from this
+   app's own design tokens (plugins/vuetify.js's LIGHT_COLORS, and
+   DARK_COLORS for the dark page background) rather than Vuetify's generic
+   defaults, so this page reads as the same product.
 
    The card stays on the light palette even when the page background follows
    prefers-color-scheme to dark, rather than fielding its own dark variant -
