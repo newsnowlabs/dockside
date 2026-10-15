@@ -741,12 +741,15 @@ export default defineComponent({
        return ((this.profile && this.profile.gitURLs) ? this.profile.gitURLs.filter(x => x.includes("*")) : []).length > 0;
      },
      // A stopped or created container (-1 to 0), or a launch that failed with no container
-     // recorded (-4), whose remove clears the record itself; the failure's own message says
-     // whether a container may exist under the name regardless.
+     // recorded (-4) and whose launch record is at stage 'failed'. A server that records the
+     // launch that way accepts a remove of it and clears the record itself; the failure's own
+     // message says whether a container may exist under the name regardless. A launch that
+     // failed with only an exit code has nothing a remove can act on, so it offers no Remove.
      canRemove() {
         return this.container.permissions.actions.removeContainer &&
            !this.isEditMode && !this.isPrelaunchMode &&
-           ((this.container.status >= -1 && this.container.status <= 0) || this.container.status === -4);
+           ((this.container.status >= -1 && this.container.status <= 0) ||
+              (this.container.status === -4 && this.launchStage === 'failed'));
      },
      // Folds canRemove into the v-model itself, rather than a separate v-show on
      // <ConfirmModal>: ConfirmModal's root is a v-dialog, which Vuetify renders as a

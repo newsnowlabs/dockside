@@ -53,8 +53,9 @@ describe('Container.vue', () => {
 });
 
 // The Remove button is shown (v-show) for a stopped or created container, and for a launch
-// that failed before any container existed, whose remove clears the record; hidden while a
-// launch is in flight.
+// that failed before any container existed and whose launch record is at stage 'failed', whose
+// remove clears the record; hidden while a launch is in flight, and for a launch that failed
+// with only an exit code.
 describe('Container.vue remove button', () => {
    const removeButton = wrapper =>
       wrapper.findAll('button').find(b => b.text() === 'Remove');
@@ -68,6 +69,19 @@ describe('Container.vue remove button', () => {
 
    it('is hidden while a launch is in flight', () => {
       expect(removeButton(mountAt(-2)).isVisible()).toBe(false);
+   });
+
+   it('is hidden for a launch that failed with an exit code', () => {
+      const wrapper = mountApp(Container, {
+         props: { container: makeContainer({ status: -4, createStatus: 125 }) },
+      });
+      expect(removeButton(wrapper).isVisible()).toBe(false);
+   });
+
+   it('is shown for a stopped container', () => {
+      expect(removeButton(mountApp(Container, {
+         props: { container: makeContainer({ status: 0 }) },
+      })).isVisible()).toBe(true);
    });
 });
 
