@@ -194,12 +194,12 @@ import ConfirmModal from '@/components/shared/ConfirmModal';
 
 // Keys that are surfaced as individual form fields (id, name, description, active,
 // version).  All other keys from the profile record are passed to the JSON editor
-// as the 'body' so the admin can edit them in a structured tree view.
+// as the 'body' so the admin can view and edit them there as JSON.
 const STRUCTURED_KEYS = ['id', 'name', 'description', 'active', 'version'];
 
-// Mirror the server's reserved profile identifiers (Profile::Manage %RESERVED_NAMES):
-// the route verbs plus 'new', the create-form sentinel. 'new' must be included or the
-// client accepts an id the server then rejects.
+// Mirror the profile identifiers the server reserves: the route verbs plus
+// 'new', the create-form sentinel. 'new' must be included or the client
+// accepts an id the server then rejects.
 const RESERVED_NAMES = new Set(['create', 'update', 'remove', 'rename', 'new']);
 
 const EMPTY_FORM = () => ({
@@ -359,11 +359,11 @@ export default defineComponent({
 
      buildPayload() {
         // Build the JSON blob (_json) by merging structured fields back into
-        // the body.  The server's createProfile/updateProfile will decode _json
-        // as the authoritative profile body, so it must be complete.
+        // the body.  On create and update the server takes the decoded _json as
+        // the whole profile body, so it must be complete.
         //
         // JsonEditor may hand back the body as a string (its documented contract,
-        // e.g. when edited in code mode), so coerce to an object before spreading —
+        // e.g. when edited in text mode), so coerce to an object before spreading —
         // otherwise `{...string}` would explode into character-indexed keys and the
         // server would reject the record.  Invalid JSON surfaces as a clean error
         // (caught by save()) rather than a corrupt payload.
@@ -388,8 +388,8 @@ export default defineComponent({
         return {
            id:    this.form.id || this.profileId,
            name:  this.form.name,
-           // active is carried inside _json as a JSON boolean; the server's
-           // coerce step (active ? JSON::true : JSON::false) handles it correctly.
+           // active is carried inside _json as a JSON boolean; the server stores
+           // and returns it as a JSON true/false according to its truthiness.
            _json: JSON.stringify(fullProfile),
         };
      },

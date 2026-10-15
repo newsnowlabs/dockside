@@ -107,10 +107,10 @@ export default defineComponent({
      },
      // onSelect (close the drawer, then run the action) comes from the
      // sidebarDrawerSelect mixin (components/mixins/index.js) - shared with
-     // AdminSidebar.vue, see its own comment there for the mdAndUp guard's
-     // reasoning.
-     // Deliberately not goToContainer(): that merges extraQuery onto the
-     // *current* route's query, which here would carry forward the
+     // AdminSidebar.vue; the mixin's own comment in that file explains the
+     // mdAndUp guard.
+     // Deliberately not goToContainer(): that copies the *current* route's
+     // query (minus cf) onto the new route, which here would carry forward the
      // previously-selected profile's already-synced field values (image,
      // access, etc.) into the newly-selected profile's form — values that are
      // almost certainly wrong for it (an image string that isn't one of the new
@@ -154,10 +154,10 @@ export default defineComponent({
    // subtle a cue at this size, so a destroyed-but-unreclaimed reservation
    // dims its title text too.
    .status-1  { background: rgb(var(--v-theme-started)); }
-   // 0/-1/-2 (exited / created-not-started / launch-in-flight - see
-   // Reservation.pm's own status derivation) are all "not running, not
-   // failed" - one shared neutral dot rather than 3 shades the design
-   // system has no dedicated token for. -4 (create failed) is the one
+   // 0/-1/-2 (the server's status values for exited / created-not-started /
+   // launch-in-flight) are all "not running, not failed" - one shared
+   // neutral dot rather than 3 shades the design system has no dedicated
+   // token for. -4 (create failed) is the one
    // genuine error state among them, so it alone gets the danger token.
    .status-0  { background: rgb(var(--v-theme-neutral)); }
    .status--1 { background: rgb(var(--v-theme-neutral)); }

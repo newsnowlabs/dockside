@@ -4,13 +4,12 @@ import 'vuetify/styles';
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg';
 import { createVuetify } from 'vuetify';
 
-// The Devtainer Design System's full light/dark token set. Each is
-// registered both as one of Vuetify's own standard theme slots (background,
-// surface, primary, error, success - so Vuetify's own components pick the
-// right color up automatically) and as a same-named custom color (ink,
-// border, accent-soft, etc.) for raw CSS to reference directly via
-// rgb(var(--v-theme-<name>)), the same pattern already used for started/
-// stopped below.
+// The app's full light/dark color token set. Each is registered both as one
+// of Vuetify's own standard theme slots (background, surface, primary,
+// error, success - so Vuetify's own components pick the right color up
+// automatically) and as a same-named custom color (ink, border, accent-soft,
+// etc.) for raw CSS to reference directly via rgb(var(--v-theme-<name>)),
+// the same pattern used for started/stopped below.
 //
 // started/stopped/danger (container running/stopped/create-failed status,
 // used by Sidebar.vue's status dot and Container.vue's status chip) are
@@ -19,10 +18,10 @@ import { createVuetify } from 'vuetify';
 // elsewhere keeps every reader of container status resolving to the same
 // hex regardless of which of the two components it's read from.
 //
-// warning isn't part of the design doc's own palette - it exists purely to
-// give Vuetify's built-in 'warning' slot (used by index.scss's tonal-alert
-// contrast fix, and available to any future color="warning" usage) real
-// light/dark values instead of Vuetify's stock swatch.
+// warning exists purely to give Vuetify's built-in 'warning' slot (used by
+// index.scss's tonal-alert contrast fix, and available to any future
+// color="warning" usage) real light/dark values instead of Vuetify's stock
+// swatch; warning-soft is the background tint that same fix uses.
 function themeColors({ ink, inkSoft, ground, surface, surfaceAlt, border, accent, accentStrong, accentSoft, neutral, neutralSoft, danger, dangerSoft, granted, grantedSoft, warning, warningSoft }) {
    return {
       background: ground,
@@ -55,9 +54,9 @@ function themeColors({ ink, inkSoft, ground, surface, surfaceAlt, border, accent
 }
 
 // Header.vue/BottomNav.vue's app-chrome bar - deliberately the *same* hex in
-// both themes (not run through themeColors()'s light/dark pair), since the
-// doc's own rationale is this bar "carries over from the current app"
-// unchanged rather than inverting with the theme.
+// both themes (not run through themeColors()'s light/dark pair), so the app
+// chrome looks identical whichever theme is active rather than inverting
+// with it.
 const CHROME = '#16212c';
 
 const LIGHT_COLORS = {
@@ -95,15 +94,15 @@ const DARK_COLORS = {
 export const THEME_STORAGE_KEY = '/dockside/theme';
 
 const vuetify = createVuetify({
-   // SVG icon set, not @mdi/font: only ~5 distinct mdi-* icon names are used
-   // app-wide (grep-confirmed), but @mdi/font's CSS+font-file bundle has no
-   // per-icon granularity - loading it unconditionally cost every page load
-   // a ~700KB stylesheet plus hundreds of KB to over 1MB of font assets for
-   // those 5 icons. vuetify/iconsets/mdi-svg costs nothing extra for
-   // Vuetify's own internal icons (checkboxes, dropdown chevrons, close
-   // buttons, ...) - its aliases are inlined SVG path data, not an @mdi/js
-   // import - so only the app's own explicit icon usages (Header.vue,
-   // BottomNav.vue, SSHInfo.vue) need real @mdi/js imports, each ~100-300
+   // SVG icon set, not @mdi/font: the app uses only a handful of distinct
+   // icons, but @mdi/font's CSS+font-file bundle has no per-icon granularity
+   // - loading it would cost every page load a ~700KB stylesheet plus
+   // hundreds of KB to over 1MB of font assets for those few icons.
+   // vuetify/iconsets/mdi-svg costs nothing extra for Vuetify's own internal
+   // icons (checkboxes, dropdown chevrons, close buttons, ...) - its aliases
+   // are inlined SVG path data, not an @mdi/js import - so only the app's own
+   // explicit icon usages (mixins/index.js's shared nav icons, Header.vue,
+   // SSHInfo.vue, AdminSidebar.vue) need real @mdi/js imports, each ~100-300
    // bytes, tree-shaken to just the icons actually referenced.
    icons: {
       defaultSet: 'mdi',
@@ -134,15 +133,15 @@ const vuetify = createVuetify({
       VListGroup: {
          fluid: true,
       },
-      // Form fields: outlined/compact was already what every field in the
-      // app set explicitly (repeated on ~25+ fields across UserDetail.vue,
-      // ProfileDetail.vue, RoleDetail.vue, SshEditor.vue, Container.vue,
-      // Header.vue) - set once here instead. density stays 'compact' (not
-      // the design doc's 'comfortable') - a deliberate, known deviation:
-      // switching would visibly grow every field in the app, not just
-      // dedupe a repeated prop. View-mode fields still override to variant
-      // 'plain' via their own per-field conditional - unaffected by this
-      // default, which only fills in for what isn't explicitly set.
+      // Form fields: outlined/compact is the look every form field in the
+      // app uses (~25+ fields across UserDetail.vue, ProfileDetail.vue,
+      // RoleDetail.vue, SshEditor.vue, Container.vue, Header.vue), so it is
+      // set once here as a default rather than on each field. density is
+      // deliberately 'compact' rather than 'comfortable', which would
+      // visibly grow every field in the app. View-mode fields still
+      // override to variant 'plain' via their own per-field conditional -
+      // unaffected by this default, which only fills in for what isn't
+      // explicitly set.
       VTextField: {
          variant: 'outlined',
          density: 'compact',
@@ -163,13 +162,12 @@ const vuetify = createVuetify({
          variant: 'outlined',
          density: 'compact',
       },
-      // Vuetify's own default (no override anywhere) is variant: 'elevated',
-      // which renders a real box-shadow (e.g. UserDetail.vue's Save
-      // button). Every button that cares about its own look already sets
-      // variant explicitly (Edit/Cancel: outlined, Delete: flat +
-      // color="error", nav links: text) - this only changes the ones that
-      // didn't (Save buttons, BottomNav's nav buttons, ...), giving flat
-      // primary buttons by default rather than Material's shadowed one.
+      // Vuetify's own default is variant: 'elevated', which renders a real
+      // box-shadow. Every button that cares about its own look sets variant
+      // explicitly (Edit/Cancel: outlined, Delete: flat + color="error", nav
+      // links: text) - this default applies only to the ones that don't
+      // (Save buttons, BottomNav's nav buttons, ...), giving flat primary
+      // buttons by default rather than Material's shadowed one.
       VBtn: {
          variant: 'flat',
       },

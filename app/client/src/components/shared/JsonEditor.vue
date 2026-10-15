@@ -23,10 +23,11 @@
     *
     * Props:  value    (Object|Array|string)
     *         mode     ('tree' | 'text')  default 'text'
-    *         readonly (Boolean)          default false — shows read-only tree view
+    *         readonly (Boolean)          default false — read-only editor, no mode
+    *                                     toolbar; the view still follows `mode`
     * Emits:  input(newValue)
     *
-    * This component's OWN external contract is deliberately still
+    * This component's OWN external contract is deliberately
     * value/input, not modelValue/update:modelValue, for consistency with
     * this repo's other custom form components.
     *
@@ -68,7 +69,10 @@
       },
       computed: {
          allowedModes() {
-            // In readonly mode hide the mode switcher and lock to tree view
+            // Empty when readonly. json-editor-vue passes `modes` through to
+            // vanilla-jsoneditor, which has no such option, so this does not
+            // affect the editor: the toolbar's v-if hides the mode switcher,
+            // and the `mode` prop picks the view.
             return this.readonly ? [] : ['tree', 'text'];
          },
       },

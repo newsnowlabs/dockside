@@ -22,11 +22,10 @@
 <script>
 import { defineComponent } from 'vue';
 
-// Deliberately still value/input (not modelValue/update:modelValue), matching
-// this component's own external contract: its caller (Container.vue) binds
-// it via explicit :value/@input rather than v-model. Modernizing this prop
-// naming is a Container.vue-conversion-time decision, not this one - it
-// would mean editing that call site for no behavioural gain.
+// This component's own external contract is a value prop and an input event
+// (not modelValue/update:modelValue): its caller (Container.vue) binds it via
+// explicit :value/@input rather than v-model, so renaming the prop and event
+// means changing those call sites together, for no behavioural gain.
 export default defineComponent({
   emits: ['input'],
   name: 'UserTagsInput',
@@ -38,7 +37,7 @@ export default defineComponent({
      // caller's own wording for "nothing configured here yet" (e.g.
      // Container.vue's distinct developers/viewers empty-state text).
      emptyPlaceholder: { type: String, default: 'None added' },
-     value: String // Needed for v-model directive; accepts a comma-separated string of user IDs
+     value: String // A comma-separated string of user IDs, bound by the caller via :value/@input
   },
 
   computed: {
@@ -66,9 +65,9 @@ export default defineComponent({
      },
 
      // v-autocomplete's own v-model: an array of the selected userIds
-     // (item-value="userId"). The external prop/emit contract stays a
-     // comma-joined string - unchanged from the vue-tags-input version, so
-     // every caller (Container.vue) needed no changes.
+     // (item-value="userId"). The external prop/emit contract is a
+     // comma-joined string instead, the form Container.vue's
+     // form.developers/form.viewers hold.
      selectedUserIds: {
         get() {
            return this.value ? this.value.split(',') : [];
@@ -80,16 +79,15 @@ export default defineComponent({
 
      // The full user+role directory, as {text, userId} pairs. v-autocomplete
      // does its own client-side filter-as-you-type against item-title, so
-     // (unlike the old generateAutocompleteItems(currentInput)) this no
-     // longer needs to be recomputed per keystroke.
+     // this is the whole directory and doesn't depend on what has been typed.
      directoryItems() {
         return this.generateAutocompleteItems();
      },
      // v-autocomplete needs an item entry for every currently-selected id
      // too, even one no longer in the directory (a deleted user, or a role
      // with no current users) - otherwise it can't render that chip's
-     // friendly label. Falls back to the same stable label the old
-     // selectedUsers getter computed.
+     // friendly label. Falls back to the user's name, a role's "(Role)"
+     // label, or the bare id, in that order.
      autocompleteItems() {
         const known = new Set(this.directoryItems.map(i => i.userId));
         const extra = this.selectedUserIds

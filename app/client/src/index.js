@@ -5,9 +5,6 @@ import vuetify from '@/plugins/vuetify';
 import './index.scss';
 import App from '@/components/App.vue';
 
-// createApp() is used to mount the app (not @vue/compat's configureCompat()
-// path).
-
 // Create store before route guards so guards read live currentUser state
 // rather than the stale window.dockside.user bootstrap snapshot.
 const store = createStore();
@@ -32,9 +29,10 @@ function adminTypeGuard(to, from, next) {
 const routes = [
    { path: '/container/:name', name: 'container', component: App },
    { path: '/admin', redirect: () => {
-      // A route record with only `beforeEnter` and no component/redirect/
-      // children never matches. `redirect` is the purpose-built feature for
-      // a route with no view of its own that always sends you elsewhere.
+      // vue-router 4 only matches a route record that has a name, a
+      // component or a redirect, so an unnamed record with only
+      // `beforeEnter` never matches. `redirect` is the purpose-built feature
+      // for a route with no view of its own that always sends you elsewhere.
       const p = store.state.account.currentUser.permissions.actions;
       if (p.manageUsers)         return '/admin/users';
       else if (p.manageProfiles) return '/admin/profiles';
@@ -51,7 +49,7 @@ const routes = [
 
 const router = createRouter({
    routes,
-   // https://v3.router.vuejs.org/guide/advanced/scroll-behavior.html
+   // https://router.vuejs.org/guide/advanced/scroll-behavior.html
    scrollBehavior (to, from) {
       if (to.path === from.path) {
          // A profile switch (nav-click or the launch form's own profile select)
@@ -74,17 +72,15 @@ const router = createRouter({
 });
 
 // createApp() is Vue 3's app-instance entry point: router and store are wired
-// up via installable plugin instances (`app.use(router)`, `app.use(store)`),
-// not root-instance options.
+// up as installable plugin instances (`app.use(router)`, `app.use(store)`).
 const app = createApp({
-   // Explicit template string, matching the markup App.pm's server HTML puts
-   // in #app (see App.pm's get_body handler) exactly, rather than relying on
-   // in-DOM template compilation of that markup.
+   // Explicit template string, matching exactly the markup the server's page
+   // HTML puts in #app, rather than relying on in-DOM template compilation of
+   // that markup.
    template: '<router-view></router-view>',
 });
 app.use(router);
 app.use(store);
-// Vuetify 3's install(app, ...) receives the real app instance directly - no
-// compat translation involved.
+// Vuetify 3 installs as an ordinary plugin on the app instance.
 app.use(vuetify);
 app.mount('#app');

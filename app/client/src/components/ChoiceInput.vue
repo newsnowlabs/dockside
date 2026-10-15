@@ -88,14 +88,12 @@ import { defineComponent } from 'vue';
 // disabled prop is honoured consistently regardless of which of the three
 // branches ends up rendering.
 //
-// Deliberately still value/input, not modelValue/update:modelValue, on this
-// component's OWN external contract: the :model-value/@update:model-value
-// bindings to v-select/v-text-field/v-combobox below are plain Vue-3-native
-// v-model, nothing compat-related about them (this component's callers still
-// bind IT via explicit :value/@input - see Container.vue - rather than
-// v-model). Modernising ChoiceInput's own prop names is a
-// Container.vue-conversion-time decision, not this one - changing them now
-// would mean editing all 7 call sites for no behavioural gain.
+// This component's OWN external contract is a value prop and an input event,
+// not modelValue/update:modelValue: its 7 callers (all in Container.vue) bind
+// it via explicit :value/@input rather than v-model, so renaming the prop and
+// event means changing every call site together, for no behavioural gain. The
+// :model-value/@update:model-value bindings above are only to the inner
+// v-select/v-text-field/v-combobox, and are ordinary Vue 3 v-model plumbing.
 export default defineComponent({
   emits: ['input'],
   name: 'ChoiceInput',

@@ -1,6 +1,6 @@
-// A representative existing, non-selected devtainer - the shape App.pm's
-// bootstrap window.dockside.containers array and GET /containers responses
-// use (see Reservation.pm). Deliberately not the launch-form "new" shape
+// A representative existing, non-selected devtainer - the shape the server
+// uses in the bootstrap window.dockside.containers array and in GET
+// /containers responses. Deliberately not the launch-form "new" shape
 // (window.dockside.dummyReservation) - that's Container.vue's prelaunch
 // branch, exercised separately from this fixture, if at all.
 export function makeContainer(overrides = {}) {

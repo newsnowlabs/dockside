@@ -1,6 +1,8 @@
-// Vuetify's own CSS + the MDI icon font are loaded via JS import in
-// src/plugins/vuetify.js (see vite-plugin-vuetify's README), not here -
-// Vuetify 3 ships precompiled CSS rather than a Sass entrypoint to @import.
+// Vuetify's own CSS is not imported here: src/plugins/vuetify.js imports
+// 'vuetify/styles', and vite-plugin-vuetify's styles.configFile option (see
+// vite.config.js) compiles that from Vuetify's Sass source with
+// src/settings.scss's variables applied. Icons are inline SVG (see
+// plugins/vuetify.js), so no icon font is loaded at all.
 //
 // This file holds global Vuetify overrides.
 
@@ -48,7 +50,8 @@
    background: rgb(var(--v-theme-neutral));
    // Vuetify's #prepend slot only reserves its usual gap automatically for
    // recognised prepend content (v-icon, v-avatar, ...) - a bare <span>
-   // this small doesn't get one, so the dot sat touching the title text.
+   // this small doesn't get one, so without this margin the dot would sit
+   // against the title text.
    margin-right: 10px;
 }
 

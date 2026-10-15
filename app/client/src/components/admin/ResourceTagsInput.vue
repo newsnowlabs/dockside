@@ -1,6 +1,5 @@
-<!-- v-combobox's multiple+chips mode allows free-typed entries in addition to
-     `suggestions` (add-only-from-autocomplete is false), which is exactly
-     what this field needs.
+<!-- v-combobox's multiple+chips mode accepts free-typed entries as well as
+     the `suggestions` items, which is exactly what this field needs.
 
      Every new tag starts allowed and gets denied by clicking its chip, the
      same mechanism used to toggle an already-added tag's allow/deny state -
@@ -187,7 +186,7 @@ export default defineComponent({
      },
 
      // Click-to-toggle: clicking a tag's chip cycles its state between
-     // allowed (green ✓) and denied (red ✗). Only active when
+     // allowed (green chip) and denied (red chip). Only active when
      // allowDeny=true and not readonly - v-chip's own close icon (×) still
      // reaches v-combobox's removal handling independently of this.
      toggleTag(key) {

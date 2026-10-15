@@ -3,29 +3,29 @@ import vue from '@vitejs/plugin-vue';
 import vuetify, { transformAssetUrls } from 'vite-plugin-vuetify';
 import path from 'path';
 
-// No index.html: `app/server/lib/App.pm` serves the SPA shell itself and
-// references dist/main.{js,css} by fixed name (see App.pm's /assets/main.js
-// and /assets/main.css routes) — those two filenames are a contract with the
-// server, not just build output, so entryFileNames/assetFileNames below must
-// keep producing exactly them. cssCodeSplit keeps CSS output to the single
-// main.css file that shape requires, regardless of how many JS chunks Rollup
-// produces (see README's "Build outputs").
+// No index.html: the server serves the SPA's HTML page itself and expects
+// two build outputs by fixed name - dist/main.css, which it serves at
+// /assets/main.css (before login), and dist/assets/main.js, an ES module it
+// serves at /assets/main.js (after login) and loads with
+// <script type="module">. Those two paths are a contract with the server,
+// not just build output, so entryFileNames/assetFileNames below must keep
+// producing exactly them. Every other built file (lazy-loaded chunks such as
+// the admin screens, source maps, fonts) goes to
+// dist/assets/<name>-<hash>.<ext>, which the server serves at
+// /assets/<file>. cssCodeSplit keeps CSS output to the single main.css file
+// that shape requires, regardless of how many JS chunks Rollup produces (see
+// README's "Build outputs").
 //
-// JS output is *not* forced to a single chunk any more (review.md #10):
-// format is Rollup's default ES-module output, so `import()` call sites
+// JS output is Rollup's default ES-module format, so `import()` call sites
 // (App.vue's lazy AdminMain, see that file's own comment) become genuine
 // separate chunks under dist/assets/, fetched only when actually navigated
-// to, instead of every visitor downloading the whole admin panel in one
-// inlined main.js. This is why App.pm's <script> tag needed
-// type="module" - Rollup's iife/umd formats used before this can't do
-// code-splitting at all ("UMD and IIFE output formats are not supported for
-// code-splitting builds"), which is what inlineDynamicImports previously
-// papered over by forcing every dynamic import() back inline.
+// to, so a visitor who never opens the admin screens never downloads them.
+// The format must stay ES modules: Rollup's iife/umd formats can't
+// code-split at all ("UMD and IIFE output formats are not supported for
+// code-splitting builds").
 export default defineConfig({
-   // Pure Vue 3 build: no @vue/compat, no compatConfig. Components register
-   // locally via imports and use Vue 3's own component/prop/event
-   // conventions directly - no global Vue.use/Vue.component registration,
-   // legacy $listeners/$children, or Vue 2 v-model default prop/event names.
+   // Components register locally via imports; there is no global component
+   // registration.
    plugins: [vue({
       template: {
          // Lets Vuetify's own asset-handling (e.g. <v-img src="...">) resolve
@@ -48,8 +48,8 @@ export default defineConfig({
    vuetify({ autoImport: true, styles: { configFile: 'src/settings.scss' } })],
    resolve: {
       // Source imports `.vue` files without an extension throughout (e.g.
-      // `import Header from '@/components/Header'`), matching the old webpack
-      // config's resolve.extensions list — Vite's own default omits '.vue'.
+      // `import Header from '@/components/Header'`), so '.vue' is listed
+      // here — Vite's own default omits it.
       extensions: ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json', '.vue'],
       alias: {
          '@': path.resolve(__dirname, 'src'),
@@ -61,10 +61,7 @@ export default defineConfig({
          // root app instance is defined with a plain string `template:`
          // option (just '<router-view></router-view>', see that file's own
          // comment for why), which needs the *runtime* template compiler to
-         // turn into a render function. This alias is the same fix Stage 2
-         // needed for @vue/compat's own build (see that stage's history in
-         // docs/plans/vue2-vue3-migration.md, dockside-admin repo) applied to
-         // plain 'vue' now compat is gone.
+         // turn into a render function.
          'vue': 'vue/dist/vue.esm-bundler.js',
       },
    },
@@ -77,32 +74,22 @@ export default defineConfig({
          input: path.resolve(__dirname, 'src/index.js'),
          output: {
             // Rollup's default ES-module output ('export ...'/'import(...)')
-            // is what makes code-splitting possible at all - iife/umd (the
-            // old format here) can only ever emit a single chunk, which is
-            // why every dynamic import() used to get forced back inline via
-            // inlineDynamicImports (review.md #10: that meant the whole
-            // admin panel shipped to every visitor). An ES-module bundle
-            // needs a module script, so app-server's <script> tag for
-            // main.js now carries type="module" to match (see that file's
-            // own comment).
+            // is what makes code-splitting possible at all (see this file's
+            // top comment). An ES-module bundle needs a module script, so
+            // the server must load main.js with <script type="module">.
             //
-            // entryFileNames sits under 'assets/' too, not dist-root
-            // 'main.js' as before: a dynamic import() chunk's runtime import
-            // path is resolved by the browser relative to the *URL* of the
-            // module that imports it, not relative to dist/ on disk. App.pm
-            // serves dist/main.js at URL /assets/main.js (a deliberate
-            // naming contract, not a path one - see this file's top
-            // comment), so once main.js started actually importing a chunk
-            // (AdminMain, above), a chunk path written relative to dist-root
-            // (plain 'assets/[name]-[hash].js') resolved in the browser
-            // relative to /assets/main.js's own URL instead, i.e.
-            // /assets/assets/[name]-[hash].js - confirmed live via Playwright
-            // ("Failed to fetch dynamically imported module"). Emitting
-            // main.js under dist/assets/ too makes its on-disk location
-            // match its URL, so Rollup's dist-relative chunk path and the
-            // browser's URL-relative resolution agree; app-server's
-            // '/assets/main.js' route reads from the same new path (see that
-            // file's own comment).
+            // entryFileNames must keep main.js under 'assets/', not at the
+            // dist root: the browser resolves a dynamic import() chunk's
+            // path relative to the *URL* of the module that imports it, not
+            // relative to dist/ on disk. The server serves main.js at URL
+            // /assets/main.js, so its on-disk place must match that URL. A
+            // dist-root main.js would get chunk paths written relative to
+            // the dist root (plain 'assets/[name]-[hash].js'), which the
+            // browser would resolve against /assets/main.js's URL to
+            // /assets/assets/[name]-[hash].js and fail ("Failed to fetch
+            // dynamically imported module"). With main.js under
+            // dist/assets/, Rollup's on-disk chunk paths and the browser's
+            // URL-relative resolution agree.
             entryFileNames: 'assets/main.js',
             chunkFileNames: 'assets/[name]-[hash].js',
             assetFileNames: (assetInfo) => (

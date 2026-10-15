@@ -17,8 +17,8 @@
                        <style>), so the byline's arbitrary length (an owner name,
                        plus " · PRIVATE") never affects where the actions cluster
                        ends up: on a single wrapping row, how much of the byline
-                       fit alongside it used to decide whether the actions cluster
-                       landed beside the name or got shoved onto its own line with
+                       fits alongside it would decide whether the actions cluster
+                       lands beside the name or is pushed onto its own line with
                        nothing to right-align against. -->
                   <span class="devtainer-owner">by {{ userName }} ({{ container.meta.owner }})<template v-if="parseInt(container.meta.private)"> · PRIVATE</template></span>
                   <!-- Duplicates the Edit/Cancel/Start/Stop buttons at the bottom
@@ -257,7 +257,8 @@
                        same as Network/IDE (editable after launch). Open/Copy/
                        Setup stay visible in edit mode too - using the
                        devtainer doesn't depend on whether its metadata is
-                       mid-edit, and hiding them was pure switching jank. -->
+                       mid-edit, and hiding them would only make the row jump
+                       when switching modes. -->
                   <div v-if="routers.length" class="form-row">
                      <div class="form-row-label">Routers</div>
                      <div v-for="(router, index) in routers" v-bind:key="index" class="router-row">
@@ -398,9 +399,9 @@
                      :data-id="container.id"
                      >Start</v-btn>
 
-                  <!-- container.stopping (a server-derived flag, see Reservation.pm's
-                       is_stopping) holds from the stop's acknowledgement until the
-                       container is observed not running; the poll settles it. -->
+                  <!-- container.stopping (a flag the server sends) holds from the
+                       stop's acknowledgement until the container is observed not
+                       running; the poll settles it. -->
                   <v-btn size="small" variant="outlined" color="error"
                      v-show="container.permissions.actions.stopContainer && !isEditMode && !isPrelaunchMode && container.status == 1"
                      :loading="container.stopping" :disabled="container.stopping"
@@ -544,15 +545,14 @@ export default defineComponent({
         return (entry && entry.name) || owner;
      },
      // Static validation message for form.name - v-text-field's error-messages
-     // needs an array of strings, not a slot, unlike bootstrap-vue's
-     // b-form-invalid-feedback this replaces (see RoleDetail.vue's own
+     // needs an array of strings, not a slot (see RoleDetail.vue's own
      // nameErrorText for the same pattern).
      nameErrorText() {
         return "Name must be lower case, consist only of letters, digits and hyphens (but not successive hyphens), begin with a letter, and not be a bare 12- or 64-character hexadecimal string";
      },
-     // -3 (Reservation.pm's own status derivation) means the reservation's container has
-     // already been destroyed but the reservation itself hasn't been reclaimed yet -
-     // distinct from a merely-stopped container, which still exists and can be restarted.
+     // A status of -3 from the server means the reservation's container has already been
+     // destroyed but the reservation itself hasn't been reclaimed yet - distinct from a
+     // merely-stopped container, which still exists and can be restarted.
      statusLabel() {
         return this.container.status === -3 ? 'Removed' : (this.container.status === 1 ? 'Started' : 'Stopped');
      },
@@ -599,9 +599,8 @@ export default defineComponent({
            failed: 'Failed'
         }[this.launchStage] || this.launchStage;
      },
-     // Vuetify color names (its built-in semantic colors, not bootstrap-vue's
-     // badge variants this used to feed - 'danger' becomes 'error', the rest
-     // already match).
+     // Vuetify color names (its built-in semantic colors - 'error', not
+     // 'danger', for a failed launch).
      launchStageVariant() {
         return {
            pulling: 'info',
@@ -614,9 +613,9 @@ export default defineComponent({
      // Docker's pull-progress stream reports layer status/current/total per digest id;
      // most statuses (Waiting, Already exists, Pull complete, ...) don't carry a
      // meaningful progressDetail, so they get a fixed percent instead of one derived
-     // from current/total. On failure, create_async now preserves the last layers seen
-     // before the pull died (rather than discarding them), so this same computed also
-     // drives the frozen-in-place list shown alongside the error message.
+     // from current/total. On failure, the server's launch record keeps the last layers
+     // seen before the pull stopped, so this same computed also drives the frozen-in-place
+     // list shown alongside the error message.
      launchLayers() {
         const layers = (this.launchRecord && this.launchRecord.layers) || {};
         const PERCENT_META = {
@@ -673,14 +672,14 @@ export default defineComponent({
         const unresolved = this.launchRecord && this.launchRecord.unresolved;
         return (unresolved && typeof unresolved === 'object' && unresolved.attempts) ? unresolved : null;
      },
-     // The 5 launch:-/lifecycle:-DAG stage names docker-event-daemon dispatches after
-     // container create/start succeeds (mirrors the CLI's own LAUNCH_DAG_STAGES). Unlike
+     // The 5 launch:-/lifecycle:-DAG stage names the server runs hooks for after container
+     // create/start succeeds (mirrors the CLI's own LAUNCH_DAG_STAGES). Unlike
      // showLaunchProgress above (createStatus, gated on container.status === -2/-4 - the
      // earlier docker create/pull/start phase only), this reads data.hooks.status directly
      // and isn't gated on container.status at all: a container can be Docker-'running'
-     // (createStatus already 'done') while a post-start hook stage has genuinely failed -
-     // that gap (a launch failure with zero visibility once the container starts) is
-     // exactly what this closes. Returns [] unless something is actually wrong.
+     // (createStatus already 'done') while a post-start hook stage has genuinely failed,
+     // and this is what makes such a failure visible once the container has started.
+     // Returns [] unless something is actually wrong.
      launchHookIssues() {
         const status = ((this.container.data || {}).hooks || {}).status || {};
         const STAGES = ['launch:prep', 'launch:git', 'launch:ide', 'lifecycle:launch', 'lifecycle:start'];
@@ -756,7 +755,7 @@ export default defineComponent({
      // Fragment, and Vue never applies directives (v-show included) to a Fragment root -
      // so a plain v-show="canRemove" alongside v-model="showRemoveConfirm" would silently
      // do nothing, leaving the dialog open if canRemove flips false (e.g. via the ~1s
-     // poll in refresh()) while the remove-confirmation dialog is already showing. Routing
+     // poll in Main.vue's refresh()) while the remove-confirmation dialog is already showing. Routing
      // the same condition through the modelValue itself works because that's a real prop,
      // not a directive, so it reaches v-dialog normally.
      removeConfirmOpen: {
@@ -771,8 +770,7 @@ export default defineComponent({
      ]),
      // SSHInfo.vue is an App.vue-level singleton, not a parent/child of this
      // component, so opening it goes through the shared store flag - see
-     // store/index.js's sshInfoModalOpen comment. Replaces bootstrap-vue's
-     // v-b-modal="'sshinfo-modal'" open-by-id directive.
+     // store/index.js's sshInfoModalOpen comment.
      openSshInfoModal() {
         this.$store.commit('setSshInfoModalOpen', true);
      },
@@ -817,10 +815,9 @@ export default defineComponent({
               (q.profile && this.profileNames.includes(q.profile) ? q.profile : this.profileNames[0]),
            gitURL: edit ? this.container.data.gitURL : '',
            // container.docker is absent for a reservation whose launch is still
-           // in flight or failed (status -2/-4) - unlike data/meta, it's never
-           // persisted to the reservations db, only ever populated once Docker
-           // reports a real container (see the status >= 0 guard on
-           // container.docker.Size et al below).
+           // in flight or failed (status -2/-4) - unlike data/meta, the server
+           // sends it only once Docker reports a real container (see the
+           // status >= 0 guard on container.docker.Size et al below).
            image: edit ? (this.container.docker || {}).Image : '',
            runtime: edit ? (this.container.docker || {}).Runtime : '',
            network: edit ? (this.container.docker || {}).Networks : '',
@@ -985,8 +982,8 @@ export default defineComponent({
         };
      },
      makeLaunchCommand() {
-        // The launch routes are POST-only now (C8: no state-changing route over
-        // GET), so a copy-paste GET URL is no longer valid. Emit the equivalent
+        // The launch routes accept only POST (no route that changes state is served
+        // over GET), so a copy-paste GET URL can't launch anything. Emit the equivalent
         // `dockside` CLI command instead — it launches via POST and maps the launch
         // form faithfully (dockside create supports every field here). Values are
         // POSIX single-quoted so the command is safe to paste into a shell.
@@ -1028,8 +1025,8 @@ export default defineComponent({
               me.goToContainer(data.reservation.name, 'view', 1);
            })
            .catch((error) => {
-              // A failed launch now surfaces its server-supplied msg in the snackbar, not only
-              // for a 401 as this used to - same treatment as the action() catch above.
+              // A failed launch surfaces its server-supplied msg in the snackbar, whatever
+              // the HTTP status - same treatment as the action() catch above.
               me.notifyError(error);
            });
      },
@@ -1112,8 +1109,10 @@ export default defineComponent({
      // Mirror the in-progress form back into the URL so it stays bookmarkable/
      // shareable as the user edits it. Debounced and a router *replace* (not push)
      // so typing doesn't flood browser history. This never triggers a re-hydration
-     // loop: nothing in this component watches $route itself, only $route.query is
-     // read (once, imperatively) inside initialiseForm()/the 'form.profile' watcher.
+     // loop: the URL it writes always carries form.profile's current value, which
+     // the $route watcher above treats as no new profile selection, and $route.query
+     // is otherwise read only once, imperatively, inside initialiseForm()/the
+     // 'form.profile' watcher.
      form: {
         deep: true,
         handler() {
@@ -1140,7 +1139,7 @@ export default defineComponent({
    }
 
    // A grid rather than a wrapping flex row: name/chip/owner/actions need to
-   // change which row they're on between the two breakpoints below (owner
+   // change which row they're on either side of the breakpoint below (owner
    // moves from sharing the name's row to a full-width row of its own),
    // which a flex row can only do by coincidence of how much fits - a grid's
    // named areas let each element declare where it sits independently of

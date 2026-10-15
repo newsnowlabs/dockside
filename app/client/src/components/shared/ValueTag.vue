@@ -1,7 +1,7 @@
 <template>
    <!-- A v-select-style trigger (short, explicit closed-state text) that
         opens a menu of three full-sentence choices for the three states
-        (null/1/0), with the same cycle semantics available via the menu.
+        (null/1/0).
         The inherited value's *source* (role vs system default) is stated
         explicitly wherever that's ambiguous, rather than relying on colour
         alone to distinguish "inherited (denied)" states that can arise from
@@ -40,7 +40,7 @@
 import { defineComponent } from 'vue';
 
 /**
- * ValueTag — a tri-state control used for permissions and resources.
+ * ValueTag — a tri-state control used for permissions.
  *
  * States:
  *   null   → absent / inherited / not set
@@ -146,7 +146,7 @@ export default defineComponent({
      // v-model="open" on <v-menu> above already handles opening on trigger
      // click (via the activator slot's bound props), and closing on Escape
      // or an outside click - this only needs to close it after an explicit
-     // choice, same as before.
+     // choice.
      choose(newValue) {
         this.open = false;
         if (newValue !== this.value) this.$emit('change', newValue);
@@ -203,7 +203,7 @@ export default defineComponent({
       opacity: 0.75;
    }
 
-   // v-menu positions/z-indexes its own overlay wrapper now - this div only
+   // v-menu positions/z-indexes its own overlay wrapper - this div only
    // needs to describe the card's own look, not where it sits on the page.
    .value-tag-menu {
       min-width: 220px;

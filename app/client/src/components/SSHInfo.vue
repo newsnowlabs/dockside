@@ -184,7 +184,8 @@ export default defineComponent({
         return 'ssh-*' + window.dockside.host.split(':')[0];
      },
      isNestedInstance() {
-        // parentFQDN starts with '.' for standalone/outermost Dockside, '-' for nested
+        // window.dockside.host, as the server sends it, starts with '.' for a
+        // standalone/outermost Dockside and '-' for a nested one
         return !window.dockside.host.startsWith('.');
      },
      setupScript() {
@@ -221,9 +222,8 @@ ForwardAgent yes`;
   },
 
   watch: {
-     // b-modal's @show fired only on open, not on every v-model write (which
-     // also happens on close); mirror that here instead of re-fetching the
-     // cookie on close too.
+     // Fetch the cookie only when the dialog opens, not on every write to
+     // the flag (which also happens on close).
      sshInfoModalOpen(open) {
         if (open) this.getCookies();
      }
@@ -239,7 +239,7 @@ ForwardAgent yes`;
               this.cookiesRaw = data.data;
            })
            .catch((error) => {
-              // Surface the server's msg in the snackbar (any status, not only a 401), else log.
+              // Surface the server's msg in the snackbar (whatever the status), else log.
               this.notifyError(error, "Error fetching authentication cookie");
            });
      }
@@ -254,8 +254,8 @@ ForwardAgent yes`;
    anything-but-visible makes an item's *automatic* min-height resolve to 0,
    not its content size. So once the dialog's content is taller than the
    viewport (routine on mobile) and the flex column has to shrink something
-   to fit, v-tabs - being the only child with a 0 floor - was the one that
-   collapsed to nothing instead of v-card's own overflow-y:auto kicking in.
+   to fit, v-tabs - being the only child with a 0 floor - would be the one
+   that collapses to nothing instead of v-card's own overflow-y:auto kicking in.
    flex-shrink:0 pins it at its natural 48px and makes v-card-text/actions
    give way (ultimately to the card's own scrollbar) instead. */
 .ssh-tabs {

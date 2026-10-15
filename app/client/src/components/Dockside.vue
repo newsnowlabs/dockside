@@ -32,8 +32,9 @@ export default defineComponent({
      // theme rather than falling back to the SVG spec default (fill:
      // black) an unclassed <path> would otherwise get, so the lettering
      // stays legible against a dark-themed card too. An explicit colour
-     // (Header.vue's "white", for its own always-dark app-bar - see that
-     // file's own comment on why it doesn't follow the theme) still wins.
+     // (Header.vue's "white", for its always-dark app-bar - see the CHROME
+     // comment in plugins/vuetify.js on why it doesn't follow the theme)
+     // still wins.
      colourClass() {
         return this.colour || 'theme';
      },

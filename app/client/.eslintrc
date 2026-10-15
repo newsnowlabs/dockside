@@ -16,11 +16,12 @@
       "semi": ["error", "always"],
       "no-debugger": 0,
       "vue/no-parsing-error": [2, { "invalid-first-character-of-tag-name": false }],
-      // The rule flags single-word component names. It catches the project's
-      // existing single-word component names (Header, Footer, Main, Sidebar,
-      // ...) and the three that shadow reserved HTML tag names. Both are
-      // real, but renaming ~7 components across all their call sites is out
-      // of scope for a tooling-only bump.
+      // Both rules are off. vue/multi-word-component-names flags the
+      // project's single-word component names (Container, Dockside, Header,
+      // Main, Sidebar, Welcome), and vue/no-reserved-component-names flags
+      // the two of those that shadow HTML element names (Header, Main).
+      // Turning either on means renaming those components across all their
+      // call sites.
       "vue/multi-word-component-names": 0,
       "vue/no-reserved-component-names": 0
    }

@@ -10,8 +10,9 @@
            sidebar is currently mounted are siblings, not parent/child, so
            App.vue is the nearest common owner. Vuetify's layout system
            (v-app-bar/v-navigation-drawer/v-main, each registered via its own
-           `app` layout participation) handles the spacing math that used to
-           be manual CSS here (body padding-top, BottomNav clearance calc). -->
+           `app` layout participation) handles the spacing between them (top
+           padding under the header, clearance above BottomNav), so no manual
+           CSS here does. -->
       <Header @toggle-nav="drawerOpen = !drawerOpen"></Header>
 
       <template v-if="isAdminRoute || isAccountRoute">
@@ -36,7 +37,7 @@
       <BottomNav></BottomNav>
 
       <!-- App-wide snackbar: one instance, driven by store state, raised from
-           anywhere via the notifier mixin (replaces the old blocking alert()s).
+           anywhere via the notifier mixin, without blocking the page.
            Controlled rather than v-model'd so its auto-timeout close is written
            back to the store, keeping state.snackbar.show honest. -->
       <v-snackbar
@@ -69,10 +70,10 @@ import AdminSidebar from '@/components/admin/AdminSidebar';
 // ProfileDetail, which in turn pull in PermissionsEditor/ResourcesEditor/
 // SshEditor/JsonEditor - the entire admin-panel surface. A static import here
 // puts all of that in every visitor's initial main.js, including non-admin
-// users who can never reach /admin (review.md #10). defineAsyncComponent's
-// loader only runs the first time the component actually renders, and it's
-// only rendered under v-if="isAdminRoute || isAccountRoute" below, so the
-// chunk is fetched on first /admin or /account navigation, never before.
+// users who can never reach /admin. defineAsyncComponent's loader only runs
+// the first time the component actually renders, and it's only rendered
+// under v-if="isAdminRoute || isAccountRoute" below, so the chunk is fetched
+// on first /admin or /account navigation, never before.
 const AdminMain = defineAsyncComponent(() => import('@/components/admin/AdminMain'));
 
 export default defineComponent({

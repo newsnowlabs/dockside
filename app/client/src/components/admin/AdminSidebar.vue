@@ -1,7 +1,7 @@
 <template>
    <!-- A single v-navigation-drawer serves both the desktop (permanent) and
         mobile (overlay) layouts - see Sidebar.vue's own comment for the same
-        pattern and the modelValue/COMPONENT_V_MODEL reasoning. Each section
+        pattern and its modelValue/update:modelValue contract. Each section
         is a v-list-group, Vuetify's own collapsible-header primitive. Its
         default per-nesting-level indent is turned off app-wide
         (plugins/vuetify.js's VListGroup default, not a `fluid` prop here) -
@@ -214,9 +214,9 @@ export default defineComponent({
       transform: rotate(90deg);
    }
 
-   // Same .sidebar-dot shape (index.scss) every other sidebar list uses -
-   // was previously its own unicode "●" glyph here, a slightly different
-   // shape/size than the CSS-drawn circle Users/Roles/devtainers now share.
+   // Same CSS-drawn .sidebar-dot shape (index.scss) every other sidebar list
+   // uses, so the profile dots match the Users/Roles/devtainers ones in shape
+   // and size.
    .dot-active   { background: rgb(var(--v-theme-granted)); }
    .dot-inactive { background: rgb(var(--v-theme-neutral)); }
 

@@ -162,8 +162,8 @@ const copyable = {
 };
 
 // Raises the app-wide snackbar (rendered once in App.vue, backed by the root
-// store's snackbar state) from any component, replacing the bare alert() calls
-// that used to interrupt the page. notifyError is the shared shape every catch
+// store's snackbar state) from any component, so messages never interrupt the
+// page the way a blocking alert() would. notifyError is the shared shape every catch
 // block wants: show the server's own sanitised msg when there is one, otherwise
 // log - so a genuine transport failure with no response body is recorded rather
 // than surfaced as an empty, unactionable toast.

@@ -1,7 +1,7 @@
 <template>
    <div class="role-detail">
 
-      <!-- Requested role does not exist (server 404) -->
+      <!-- Requested role is not in the loaded roles list -->
       <v-alert v-if="roleNotFound" type="error" variant="tonal">
          Role '{{ roleName }}' not found.
       </v-alert>
@@ -159,9 +159,9 @@ export default defineComponent({
         return this.roles.find(r => r.name === this.roleName) || null;
      },
 
-     // True once the roles list has loaded and the requested role still does
-     // not exist — i.e. a 404 in the server.  Gated on rolesLoaded so we do
-     // not flash "not found" while the list is still being fetched.
+     // True once the roles list has loaded and the requested role is not in
+     // it.  Gated on rolesLoaded so we do not flash "not found" while the
+     // list is still being fetched.
      roleNotFound() {
         return !this.isNew && this.rolesLoaded && !this.currentRoleRecord;
      },
