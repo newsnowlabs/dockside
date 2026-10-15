@@ -144,3 +144,55 @@ describe('Container.vue launch timings', () => {
       expect(timingsText(wrapper)).toBeNull();
    });
 });
+
+// A server reports launch status either as a structured record or as a plain exit code with
+// the last lines of the launch command's output in dockerLaunchLogs. The launch progress row
+// shows only what the structured record carries; the launch log row shows whatever lines the
+// server sends.
+describe('Container.vue launch status from either kind of server', () => {
+   const selectContainer = store => store.commit('updateSelectedContainerName', 'my-devtainer');
+   const mountSelected = overrides => mountApp(Container, {
+      props: { container: makeContainer(overrides) },
+      storeSetup: selectContainer,
+   });
+
+   it('shows the stage and layers, and no launch log, for a structured launch status', () => {
+      const wrapper = mountSelected({
+         status: -2,
+         createStatus: { stage: 'pulling', failed: 0, layers: {
+            'aaaaaaaaaaaaaaaa': { status: 'Downloading', current: 50, total: 100 },
+         } },
+      });
+      expect(wrapper.text()).toContain('Launch progress');
+      expect(wrapper.text()).toContain('Pulling image');
+      expect(wrapper.findAll('.layer-row')).toHaveLength(1);
+      expect(wrapper.find('.launch-log').exists()).toBe(false);
+   });
+
+   it('shows the launch log, and no launch progress, while a launch with no status yet runs', () => {
+      const wrapper = mountSelected({
+         status: -2,
+         dockerLaunchLogs: ['Unable to find image locally', 'Pulling from library/debian'],
+      });
+      expect(wrapper.text()).not.toContain('Launch progress');
+      expect(wrapper.find('.launch-log').text())
+         .toBe('Unable to find image locally\nPulling from library/debian');
+   });
+
+   it('shows the launch log, and no launch progress, for a launch that failed with an exit code', () => {
+      const wrapper = mountSelected({
+         status: -4,
+         createStatus: 125,
+         dockerLaunchLogs: ['docker: Error response from daemon: manifest unknown.'],
+      });
+      expect(wrapper.text()).not.toContain('Launch progress');
+      expect(wrapper.find('.stage-timings').exists()).toBe(false);
+      expect(wrapper.find('.launch-error').exists()).toBe(false);
+      expect(wrapper.find('.launch-log').text()).toBe('docker: Error response from daemon: manifest unknown.');
+   });
+
+   it('shows no launch log row when the server sends an empty one', () => {
+      const wrapper = mountSelected({ status: 1, dockerLaunchLogs: [] });
+      expect(wrapper.text()).not.toContain('Launch log');
+   });
+});

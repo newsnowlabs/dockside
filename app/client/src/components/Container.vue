@@ -355,7 +355,7 @@
                         Retrying (attempt {{ launchRetry.attempts }}): {{ launchRetry.reason }}
                      </div>
                      <div v-if="launchStage === 'failed'" class="launch-error">
-                        {{ container.createStatus.error }}
+                        {{ launchRecord.error }}
                      </div>
                      <div v-if="(launchStage === 'pulling' || launchStage === 'failed') && launchLayers.length" class="layer-list">
                         <div v-for="layer in launchLayers" v-bind:key="layer.id" class="layer-row">
@@ -364,6 +364,11 @@
                            <span class="layer-status">{{ layer.status }}</span>
                         </div>
                      </div>
+                  </DetailField>
+                  <DetailField v-if="container.permissions.auth.developer && launchLogTail && isSelected"
+                     label="Launch log"
+                  >
+                     <pre class="hook-log launch-log">{{ launchLogTail.join('\n') }}</pre>
                   </DetailField>
                   <DetailField v-if="container.permissions.auth.developer && launchHookIssues.length && isSelected"
                      label="Launch hooks"
@@ -559,17 +564,31 @@ export default defineComponent({
         if(this.container.status === -4) return 'danger';
         return 'neutral';
      },
-     // container.status already encodes "launch in flight" (-2) / "create failed" (-4) -
-     // see Reservation.pm's own comment deriving status from createStatus. createStatus
-     // itself persists on the reservation forever once set (stage stays 'done'/'failed'),
-     // so gating on status rather than "createStatus is truthy" is what keeps this row
-     // from showing on every already-running container.
+     // A server reports a launch's status in createStatus in one of two forms: a structured
+     // record (stage, layers, entered, unresolved, error), or a plain number, the exit code of
+     // the launch command, with no further detail. Only the record has anything for the launch
+     // progress row to show, so every computed below reads it through this one, which is null
+     // for the plain number and while createStatus is absent.
+     launchRecord() {
+        const cs = this.container.createStatus;
+        return (cs && typeof cs === 'object') ? cs : null;
+     },
+     // container.status says whether a launch is in flight (-2) or failed (-4). The launch
+     // record stays on the reservation once the launch ends (stage 'done' or 'failed'), so
+     // gating on status, not on the record alone, keeps this row off every container whose
+     // launch finished long ago.
      showLaunchProgress() {
         return (this.container.status === -2 || this.container.status === -4) &&
-           !!this.container.createStatus;
+           !!this.launchRecord;
      },
      launchStage() {
-        return this.container.createStatus && this.container.createStatus.stage;
+        return this.launchRecord && this.launchRecord.stage;
+     },
+     // The last lines of output from the command that launched the container, when the server
+     // sends them in dockerLaunchLogs; null when it sends none, or none are there yet.
+     launchLogTail() {
+        const lines = this.container.dockerLaunchLogs;
+        return (Array.isArray(lines) && lines.length) ? lines : null;
      },
      launchStageLabel() {
         return {
@@ -599,7 +618,7 @@ export default defineComponent({
      // before the pull died (rather than discarding them), so this same computed also
      // drives the frozen-in-place list shown alongside the error message.
      launchLayers() {
-        const layers = (this.container.createStatus && this.container.createStatus.layers) || {};
+        const layers = (this.launchRecord && this.launchRecord.layers) || {};
         const PERCENT_META = {
            'Pulling fs layer':   0,
            'Waiting':            0,
@@ -633,7 +652,7 @@ export default defineComponent({
      // replaces the container prop, so this component keeps no timer of its own.
      launchTimings() {
         const STAGE_SEQUENCE = ['pulling', 'creating', 'starting', 'done', 'failed'];
-        const entered = (this.container.createStatus && this.container.createStatus.entered) || {};
+        const entered = (this.launchRecord && this.launchRecord.entered) || {};
         const stage = this.launchStage;
         if(!entered[stage]) return null;
         const reached = STAGE_SEQUENCE.filter(s => entered[s]);
@@ -651,7 +670,7 @@ export default defineComponent({
      // user watching a launch retry can see why. Cleared by the server once the stage advances
      // or the launch is failed, so it never shows beside a terminal outcome.
      launchRetry() {
-        const unresolved = this.container.createStatus && this.container.createStatus.unresolved;
+        const unresolved = this.launchRecord && this.launchRecord.unresolved;
         return (unresolved && typeof unresolved === 'object' && unresolved.attempts) ? unresolved : null;
      },
      // The 5 launch:-/lifecycle:-DAG stage names docker-event-daemon dispatches after
