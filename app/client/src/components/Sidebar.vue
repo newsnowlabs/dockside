@@ -109,18 +109,6 @@ export default defineComponent({
      // sidebarDrawerSelect mixin (components/mixins/index.js) - shared with
      // AdminSidebar.vue; the mixin's own comment in that file explains the
      // mdAndUp guard.
-     // Deliberately not goToContainer(): that copies the *current* route's
-     // query (minus cf) onto the new route, which here would carry forward the
-     // previously-selected profile's already-synced field values (image,
-     // access, etc.) into the newly-selected profile's form — values that are
-     // almost certainly wrong for it (an image string that isn't one of the new
-     // profile's own options, or a router key its access schema doesn't even
-     // have). A profile nav click should always start from a clean slate: just
-     // the chosen profile, nothing else.
-     launchWithProfile(profileId) {
-        this.$router.push({ name: 'container', params: { name: 'new' }, query: { profile: profileId } }).catch(() => {})
-           .then(() => this.$store.dispatch('updateSelectedContainerMode', 'prelaunch'));
-     }
   },
 
   mixins: [filteredContainers, routing, routePermissions, sidebarDrawerSelect],

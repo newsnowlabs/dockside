@@ -28,7 +28,7 @@ export default defineComponent({
   },
 
   computed: {
-     // No explicit colour (every Welcome.vue usage): follow the current
+     // No explicit colour (Welcome.vue's title): follow the current
      // theme rather than falling back to the SVG spec default (fill:
      // black) an unclassed <path> would otherwise get, so the lettering
      // stays legible against a dark-themed card too. An explicit colour
