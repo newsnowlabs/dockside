@@ -822,9 +822,11 @@ export default defineComponent({
            name: edit ? this.container.name : (q.name || ''),
            profile: edit ? this.container.profile :
               (q.profile && this.profileNames.includes(q.profile) ? q.profile : this.profileNames[0]),
-           gitURL: edit ? this.container.data.gitURL : '',
+           // container.data is absent for a user who may only view the devtainer:
+           // the server sends its launch details to developers alone.
+           gitURL: edit ? (this.container.data || {}).gitURL : '',
            // container.docker is absent for a reservation whose launch is still
-           // in flight or failed (status -2/-4) - unlike data/meta, the server
+           // in flight or failed (status -2/-4) - unlike meta, the server
            // sends it only once Docker reports a real container (see the
            // status >= 0 guard on container.docker.Size et al below).
            image: edit ? (this.container.docker || {}).Image : '',
@@ -836,7 +838,7 @@ export default defineComponent({
            developers: edit ? this.container.meta.developers : (q.developers || ''),
            description: edit ? this.container.meta.description : (q.description || ''),
            IDE: edit ? this.container.meta.IDE : '',
-           options: edit ? (this.container.data.options || {}) : {}
+           options: edit ? ((this.container.data || {}).options || {}) : {}
         };
      },
      // Parse a query-string value that's expected to be a JSON object (form.access,

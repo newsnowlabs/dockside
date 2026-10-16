@@ -229,3 +229,27 @@ describe('Container.vue status chip', () => {
       expect(chipText(status)).toBe(label);
    });
 });
+
+// The server sends a user who may only view a devtainer no `data` (its
+// launch details) and a reduced `meta` (Reservation.pm cloneWithConstraints),
+// and only the services that user may use.
+describe('Container.vue for a viewer', () => {
+   const viewerContainer = () => makeContainer({
+      data: undefined,
+      docker: { ID: 'abc', Status: 'Up 2 hours', CreatedAt: Date.now() / 1000 },
+      meta: { owner: 'admin', access: { www: 'viewer' }, viewers: 'admin', description: 'For review' },
+      profileObject: { name: 'NGINX', routers: [{ name: 'www', type: '', prefixes: ['www'], auth: ['viewer'] }] },
+      permissions: { auth: { developer: 0, owner: 0, viewer: 1, user: 1, public: 1 }, actions: {} },
+   });
+
+   it('shows the description and an Open button for each service the viewer may use', () => {
+      const wrapper = mountApp(Container, {
+         props: { container: viewerContainer() },
+         storeSetup: store => store.commit('updateSelectedContainerName', 'my-devtainer'),
+      });
+      expect(wrapper.findAll('input').map(el => el.element.value)).toContain('For review');
+      const open = wrapper.findAll('.router-actions .v-btn').filter(b => b.text() === 'Open');
+      expect(open).toHaveLength(1);
+      expect(open[0].attributes('href')).toMatch(/^http:\/\/www-my-devtainer/);
+   });
+});
