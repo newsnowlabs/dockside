@@ -392,12 +392,17 @@ sub _parse_body_args ($c) {
       return $decoded;
    }
 
-   # Form-encoded fallback: split on '=' and '&', then for each token translate
-   # '+' to space before percent-decoding, and JSON-decode each value so the
-   # result has the same shape as the JSON path. '_unset' must be a JSON array
-   # of dotted-path keys to delete; a decode failure or non-array defaults to
-   # []. See App.pm's own original parse_body_args for the fuller rationale.
-   my %flat = map { ( my $t = $_ ) =~ tr/+/ /; uri_unescape($t) } split( /[=&]/, $body );
+   # Form-encoded fallback: split into '&'-separated pairs, each pair at its first
+   # '=', then for each half translate '+' to space before percent-decoding, and
+   # JSON-decode each value so the result has the same shape as the JSON path.
+   # 'key=' gives an empty value; 'key' alone gives undef, which
+   # apply_args_to_record skips. '_unset' must be a JSON array of dotted-path
+   # keys to delete; a decode failure or non-array defaults to [].
+   my $unescape = sub ($t) { return undef unless defined $t; $t =~ tr/+/ /; return uri_unescape($t) };
+   my %flat = map {
+      my ( $k, $v ) = split( /=/, $_, 2 );
+      ( $unescape->($k), $unescape->($v) )
+   } grep { length } split( /&/, $body );
    my %decoded;
    for my $key ( keys %flat ) {
       my $v = $flat{$key};
