@@ -824,7 +824,9 @@ $authed->get( '/containers/:id/logs' => sub ($c) {
       my $args = App::split_args( _query($c) );
       my $logs = $User->controlContainer( 'getLogs', $id, $args );
       if ( ( $args->{'format'} // '' ) eq 'text' ) {
-         _text( $c, 200, join( '', @$logs ) );
+         # $logs is indexed by Docker stream number (1 stdout, 2 stderr), so slot 0 - and any
+         # stream not requested - is undef.
+         _text( $c, 200, join( '', grep { defined } @$logs ) );
       }
       else {
          _json( $c, 200, { 'status' => '200', 'data' => $logs } );
