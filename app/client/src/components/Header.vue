@@ -159,7 +159,7 @@ export default defineComponent({
      },
      // Templates only see `this`-bound methods, not the enclosing module's
      // plain imports - this just forwards to plugins/vuetify.js's own
-     // setThemeMode, which owns the actual mode/localStorage/theme state.
+     // setThemeMode, which owns the actual mode/storage/theme state.
      setThemeMode,
   },
 

@@ -3,8 +3,17 @@ import { createStore as createVuexStore } from 'vuex';
 import { getContainers } from '@/services/container';
 import adminModule   from '@/store/admin';
 import accountModule from '@/store/account';
+import { readSetting, writeSetting } from '@/utilities/storage';
 
 const welcomeTextStatusLocalStorageKey = '/dockside/welcomeTextStatus';
+
+// The welcome guide's saved status (see Welcome.vue's displayStatus): -1
+// dismissed, 0 hidden, 1 shown. Anything else - absent, unreadable, or not one
+// of these - reads as 0.
+function readWelcomeTextStatus() {
+   const status = parseInt(readSetting(welcomeTextStatusLocalStorageKey), 10);
+   return [-1, 0, 1].includes(status) ? status : 0;
+}
 
 // Aliased to createVuexStore on import: this factory is itself also named
 // createStore (and exported as the default below) - importing Vuex's own
@@ -26,8 +35,7 @@ const createStore = () => createVuexStore({
       // container's nested meta/data/permissions structure, re-proxied on
       // every ~1s polling refresh otherwise.
       containers: window.dockside.containers.map(c => markRaw(c)),
-      welcomeTextStatus: localStorage.getItem(welcomeTextStatusLocalStorageKey) !== null ?
-         parseInt(localStorage.getItem(welcomeTextStatusLocalStorageKey)) : 0,
+      welcomeTextStatus: readWelcomeTextStatus(),
       // sshInfoModalOpen persists modal state in the store because
       // Container.vue's Setup button and SSHInfo.vue (mounted as an
       // App.vue-level singleton) are siblings with no parent/child
@@ -58,7 +66,7 @@ const createStore = () => createVuexStore({
    mutations: {
       updateWelcomeTextStatus(state, status) {
          state.welcomeTextStatus = status;
-         localStorage.setItem(welcomeTextStatusLocalStorageKey, status);
+         writeSetting(welcomeTextStatusLocalStorageKey, status);
       },
       updateSelectedContainerName(state, name) {
          state.selectedContainer.name = name;

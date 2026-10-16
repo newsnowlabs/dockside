@@ -3,6 +3,7 @@
 import 'vuetify/styles';
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg';
 import { createVuetify } from 'vuetify';
+import { readSetting, writeSetting } from '@/utilities/storage';
 
 // The app's full light/dark color token set. Each is registered both as one
 // of Vuetify's own standard theme slots (background, surface, primary,
@@ -93,6 +94,11 @@ const DARK_COLORS = {
 // Header.vue's toggle can persist the mode it picks.
 export const THEME_STORAGE_KEY = '/dockside/theme';
 
+// The theme modes Header.vue offers. A stored value that isn't one of them -
+// absent, unreadable, or left by something else - starts the client in 'system'.
+const THEME_MODES = ['light', 'dark', 'system'];
+const storedThemeMode = readSetting(THEME_STORAGE_KEY);
+
 const vuetify = createVuetify({
    // SVG icon set, not @mdi/font: the app uses only a handful of distinct
    // icons, but @mdi/font's CSS+font-file bundle has no per-icon granularity
@@ -113,7 +119,7 @@ const vuetify = createVuetify({
       // 'system' is a real value Vuetify's own theme instance understands
       // directly (see this file's earlier comment) - no resolving it to a
       // concrete light/dark ourselves.
-      defaultTheme: localStorage.getItem(THEME_STORAGE_KEY) || 'system',
+      defaultTheme: THEME_MODES.includes(storedThemeMode) ? storedThemeMode : 'system',
       themes: {
          light: { colors: LIGHT_COLORS },
          dark: { colors: DARK_COLORS },
@@ -192,7 +198,7 @@ export function setThemeMode(mode) {
    // full page reload). change() is Vuetify's own supported API for
    // exactly this.
    vuetify.theme.change(mode);
-   localStorage.setItem(THEME_STORAGE_KEY, mode);
+   writeSetting(THEME_STORAGE_KEY, mode);
 }
 
 export default vuetify;
