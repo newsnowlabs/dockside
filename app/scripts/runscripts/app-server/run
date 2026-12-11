@@ -13,4 +13,9 @@ GIT_TAG=$(/usr/bin/s6-setuidgid $USER $IDE_PATH/bin/git -C $APP_DIR describe --t
 GIT_COMMIT_ID=$(/usr/bin/s6-setuidgid $USER $IDE_PATH/bin/git -C $APP_DIR rev-parse --short HEAD)
 echo "$GIT_TAG ($GIT_COMMIT_ID)" >./data/version
 
+# Files app-server creates (the shared log, database and lock files) are readable by their owner
+# and group only. This is set after ./data/version is written, which app-server reads as another
+# user.
+umask 027
+
 LOGNAME=$USER USER=$USER PERLLIB=$APP_DIR/app/server/lib:$PERLLIB exec /usr/bin/s6-setuidgid $USER $APP_DIR/app/server/bin/app-server
