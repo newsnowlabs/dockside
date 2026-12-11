@@ -1066,14 +1066,21 @@ sub referencing_reservations ($class, $identifier, $kind) {
 # RESERVATION CONTROL METHODS
 #
 
+# The refusal getLogs and action() give for a reservation with no container recorded - a launch
+# that failed, or one that has not yet created its container - which has no id to ask Docker
+# about. $verb completes "has no container to ...".
+sub _no_container_refusal ($self, $verb) {
+   return Exception->new(
+      'msg'    => "Devtainer '" . $self->name() . "' has no container to $verb: its launch failed or has not finished",
+      'status' => 409,
+   );
+}
+
 # getLogs stays synchronous - a fast local read, never worth an async version. Stop/start/remove
 # (see action() below) are the genuinely slow ones; getLogs isn't, so it isn't routed through
 # action() at all.
 sub getLogs ($self, $args = {}) {
-   # A launch that failed, or has not yet created its container, leaves no container id to ask
-   # Docker about. Refused the way action() refuses one, with the same status.
-   die Exception->new( 'msg' => "This devtainer has no container to read logs from", 'status' => 409 )
-      unless length( $self->containerId() // '' );
+   die $self->_no_container_refusal('read logs from') unless length( $self->containerId() // '' );
 
    return $self->load_container_logs({
       'stdout' => is_true($args->{'stdout'}) ? { 'clean_pty' => is_true($args->{'clean_pty'}) } : undef,
@@ -1129,10 +1136,7 @@ sub action ($self, $action, $args, $cb) {
    # call already uses - as an Exception, the same shape a Docker-side refusal below hands back,
    # so the caller has one kind of thing to render (see the route in bin/app-server).
    unless ( length( $containerId // '' ) ) {
-      $cb->( undef, Exception->new(
-         'msg'    => "This devtainer has no running container to '$action'",
-         'status' => 409,
-      ) );
+      $cb->( undef, $self->_no_container_refusal($action) );
       return;
    }
 

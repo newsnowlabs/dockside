@@ -135,6 +135,7 @@ subtest 'a remove of a failed launch with no container records an expiry without
       $r->action( $action, {}, sub (@a) { push @events, [ 'answered', @a ] } );
       is_deeply( sequence( \@events ), ['answered'], "a '$action' of a record at '$createStatus->{'stage'}' with no container is answered without a request" );
       is( $events[0][2]->status, 409, 'with a refusal' );
+      like( $events[0][2]->msg, qr/^Devtainer 'devt' has no container to $action: its launch failed/, 'naming the devtainer and what is missing' );
       ok( !read_record()->{'expiryTime'}, 'and records no expiry' );
    }
 };
@@ -239,7 +240,7 @@ subtest 'reading the logs of a devtainer with no container is refused without as
    my $err = eval { $r->getLogs( { 'stdout' => 1 } ); 1 } ? undef : $@;
    isa_ok( $err, 'Exception', 'the refusal' );
    is( $err && $err->status, 409, 'with the status a refused action carries' );
-   like( $err && $err->msg, qr/no container to read logs from/, 'naming what is missing' );
+   like( $err && $err->msg, qr/^Devtainer 'devt' has no container to read logs from: its launch failed/, 'naming the devtainer and what is missing' );
    is( $requested, 0, 'and no Docker request is made' );
 };
 
