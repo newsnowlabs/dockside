@@ -911,9 +911,9 @@ sub normalise_router_def ($routerDef, $existingRouters) {
       # honoured as one, redirecting this router's traffic anywhere the Dockside container can
       # reach.
       die Exception->new( 'msg' => "router '$publicProtocol.protocol' must be 'http' or 'https'", 'status' => 400 )
-         unless $proto->{'protocol'} =~ /^https?$/;
+         unless $proto->{'protocol'} =~ /\Ahttps?\z/;
       die Exception->new( 'msg' => "router '$publicProtocol.port' must be an integer between 1 and 65535", 'status' => 400 )
-         unless $proto->{'port'} =~ /^\d+$/ && $proto->{'port'} >= 1 && $proto->{'port'} <= 65535;
+         unless $proto->{'port'} =~ /\A\d+\z/ && $proto->{'port'} >= 1 && $proto->{'port'} <= 65535;
       $public{$publicProtocol} = { 'protocol' => $proto->{'protocol'}, 'port' => 0 + $proto->{'port'} };
    }
    die Exception->new( 'msg' => "router must declare at least one of 'http'/'https'", 'status' => 400 )
