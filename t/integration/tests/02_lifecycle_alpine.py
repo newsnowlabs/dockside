@@ -173,6 +173,17 @@ class CreateFailureTests(TestCase):
             f'createStatus not set on launch failure (got {create_status!r})',
         )
 
+    def test_08b_stop_without_container_names_the_problem(self):
+        # test_08's launch failed before Docker created a container, so the devtainer has no
+        # container id. Stopping it must be refused with a message that says so, not passed
+        # on to docker with an empty id.
+        try:
+            self.admin.stop(self.CONTAINER_NAME, wait=False)
+        except APIError as e:
+            self.assert_in('has no container to stop', str(e))
+            return
+        raise AssertionError('stopping a devtainer with no container was not refused')
+
     def test_09_waited_create_exits_nonzero_on_launch_failure(self):
         # A waited create (the default) must exit non-zero when the launch fails
         # (-4), so scripts and automation do not mistake a failed launch for
@@ -181,3 +192,96 @@ class CreateFailureTests(TestCase):
         self.register_cleanup(name)
         self.assert_api_error(
             lambda: self.admin.create(profile=self.test_profile_bad_image, name=name))
+
+
+class PlaceholderBracesTests(TestCase):
+    """A profile whose command contains curly braces that are not placeholders launches.
+
+    The launch substitutes {ideUser}, {container.name} and the like in a profile's
+    command, mounts and environment, and leaves any other {...} as it is: shell
+    parameter expansion, command grouping and JSON are ordinary profile content.
+    The profile is the suite's Alpine profile with such text added to its command;
+    its tmpfs mount's {ideUser} placeholder is still substituted for the launch to
+    succeed.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.PROFILE_NAME = cls._sfx('inttest-braces')
+        cls.CONTAINER_NAME = cls._sfx('inttest-braces-01')
+        spec = cls.admin._run('profile', 'get', cls.test_profile_alpine)
+        spec.pop('id', None)
+        spec['name'] = f'Integration Test - Braces [{cls.PROFILE_NAME}]'
+        shell = spec['command'][2]
+        spec['command'][2] = (
+            'v=/home/x; { echo "${v#/}"; } >/dev/null; '
+            'printf \'%s\\n\' \'{"weight": 1.5}\' >/dev/null; ' + shell
+        )
+        import json
+        import tempfile
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump(spec, f)
+            path = f.name
+        try:
+            cls.admin._run('profile', 'create', cls.PROFILE_NAME, '--from-json', path)
+        finally:
+            os.unlink(path)
+
+    @classmethod
+    def tearDownClass(cls):
+        for fn in (
+            lambda: cls.admin.stop(cls.CONTAINER_NAME, wait=False),
+            lambda: cls.admin.remove(cls.CONTAINER_NAME, wait=False),
+            lambda: cls.admin._run('profile', 'remove', '--force', cls.PROFILE_NAME),
+        ):
+            try:
+                fn()
+            except Exception:
+                pass
+
+    def test_10_command_with_non_placeholder_braces_launches(self):
+        self.create_and_wait(self.admin, self.PROFILE_NAME, self.CONTAINER_NAME)
+
+
+class TmpfsFlagsTests(TestCase):
+    """A profile tmpfs mount with noexec, nosuid and nodev launches.
+
+    These options reach docker inside a --tmpfs options string, which takes them as
+    bare flags. The profile is the suite's Alpine profile with such a mount added.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.PROFILE_NAME = cls._sfx('inttest-tmpfs-flags')
+        cls.CONTAINER_NAME = cls._sfx('inttest-tmpfs-flags-01')
+        spec = cls.admin._run('profile', 'get', cls.test_profile_alpine)
+        spec.pop('id', None)
+        spec['name'] = f'Integration Test - tmpfs flags [{cls.PROFILE_NAME}]'
+        spec['mounts']['tmpfs'].append({
+            'dst': '/scratch', 'tmpfs-size': '1M',
+            'tmpfs-noexec': True, 'tmpfs-nosuid': True, 'tmpfs-nodev': True,
+        })
+        import json
+        import tempfile
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump(spec, f)
+            path = f.name
+        try:
+            cls.admin._run('profile', 'create', cls.PROFILE_NAME, '--from-json', path)
+        finally:
+            os.unlink(path)
+
+    @classmethod
+    def tearDownClass(cls):
+        for fn in (
+            lambda: cls.admin.stop(cls.CONTAINER_NAME, wait=False),
+            lambda: cls.admin.remove(cls.CONTAINER_NAME, wait=False),
+            lambda: cls.admin._run('profile', 'remove', '--force', cls.PROFILE_NAME),
+        ):
+            try:
+                fn()
+            except Exception:
+                pass
+
+    def test_11_tmpfs_flag_options_launch(self):
+        self.create_and_wait(self.admin, self.PROFILE_NAME, self.CONTAINER_NAME)

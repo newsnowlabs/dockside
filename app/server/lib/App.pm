@@ -60,16 +60,16 @@ sub log_status ($sub, $json) {
 ####################################################################################################
 
 sub split_args ($queryString) {
-   # Defensive: every current caller (bin/app-server's own _get_args/_query) already
-   # guards against an empty querystring before calling this, but keep tolerating undef
-   # here too, cheaply, rather than depending on every future caller to guard it upstream.
+   # $queryString is undef whenever the request URL has no query string at all;
+   # treat that the same as an empty string.
    $queryString //= '';
 
-   # Split querystring-style arguments, and unescape them
-   my %hash = map { uri_unescape($_) } split( /[=&]/, $queryString );
-
-   # Map once more to eliminate any hash key mapping to undef
-   return { map { $_ // '' } %hash };
+   # Split into '&'-separated pairs, each pair at its first '=', and unescape both halves. A
+   # pair with nothing after its '=' ('key='), or with no '=' at all ('key'), maps the key to ''.
+   return { map {
+      my ( $k, $v ) = split( /=/, $_, 2 );
+      ( uri_unescape($k), uri_unescape( $v // '' ) )
+   } grep { length } split( /&/, $queryString ) };
 }
 
 1;

@@ -1,6 +1,4 @@
-<p align="center">
-    <img alt="//Dockside" src="https://user-images.githubusercontent.com/354555/145203965-b573f43b-757a-4471-a39c-d2e53b1acb41.png" width="75%"/>
-</p>
+https://github.com/user-attachments/assets/2c5eb71b-9fcc-432a-9f4c-e3d0df4a380a
 
 <p align="center">
   <a href="https://github.com/newsnowlabs/dockside"><img alt="GitHub stars" src="https://img.shields.io/github/stars/newsnowlabs/dockside?style=flat-square&logo=github"></a>
@@ -18,11 +16,6 @@ Each devcontainer (or _devtainer_, as we call them) is automatically provisioned
 > **Note on terminology:** Dockside's _devtainers_ are development containers in the general sense. They predate and differ from the [VS Code devcontainer spec](https://containers.dev/) (`.devcontainer/devcontainer.json`), though they serve the same core purpose: a reproducible, isolated environment for each piece of work.
 
 **Running AI coding tools?** Dockside devcontainers are natural sandboxes for [Claude Code](https://docs.anthropic.com/en/docs/claude-code), [OpenAI Codex](https://openai.com/codex), GitHub Copilot and similar. The Claude and Codex CLIs — and their VS Code extensions — run natively inside Dockside's integrated IDEs. Each AI session is isolated in its own container. And coming soon: built-in network firewall management to define exactly what AI agents can reach, reproducing purpose-built AI devcontainer security without elevated capabilities or weakened isolation.
-
-<h3 align="center">Our sponsors</h3>
-<p align="center">
-<a title="NewsNow is hiring: work on Dockside and other existing projects" href="https://www.newsnow.co.uk/careers/?utm_source=GitHub&utm_medium=cpc&utm_campaign=2021-10-21-Developer-Roles&utm_content=SponsoredHiringAd" target="_blank"><img alt="Dockside sponsor NewsNow is hiring" src="https://user-images.githubusercontent.com/354555/144637598-5cc14a58-6918-4170-8b47-bbd26cb84062.png"></a>
-</p>
 
 ## AI-assisted development
 
@@ -95,14 +88,6 @@ Advanced features:
 - Command-line interface (`dockside` CLI) for scripting, automation, and CI/CD integration.
 - Autodetection of available runtimes, networks and IDEs from the host environment.
 
-## Video walkthrough
-
-<p align="center">
-<a title="Click to view video in HD on YouTube" href="https://www.youtube.com/embed/buAefREyngQ" target="_blank"><img src="https://user-images.githubusercontent.com/354555/135777679-67fd1424-f01f-4072-ac3e-ed910c8711af.gif" alt="Dockside Walkthrough Video" width="70%"></a>
-</p>
-
-> _The core workflow shown here is still current, though the UI's present design differs in appearance._
-
 ## Host requirements
 
 Dockside is supported on Intel (amd64/x86) and arm64 (Apple M1-5, Raspberry Pi 64-bit) hardware platforms, via a multiarch Docker image
@@ -169,7 +154,7 @@ docker logs dockside 2>&1 | grep 'Sign in'
    dockside login --server https://www.local.dockside.dev --nickname local
    ```
    Enter your `admin` credentials when prompted. Your session is saved to `~/.config/dockside/` and reused by subsequent `dockside` commands. See the [Dockside CLI README](../cli/README.md) for full installation options and available commands.
-3. In the Dockside UI, click **Launch**, and pick an example profile (e.g. `Dockside.io`) to launch your first trial devcontainer — this confirms everything is working.
+3. In the Dockside UI, click **Launch**, and pick an example profile (e.g. `Stock Image - Ghost`) to launch your first trial devcontainer — this confirms everything is working.
 4. Next, register your team members and configure profiles to tailor the available devcontainer types for your projects — through the **Admin UI** (`/admin`), the `dockside` CLI, or by editing the config files directly. See [**Setup**](#setup) below for a guided overview and [**the full configuration reference here**](setup.md).
 
 ### Launch on a public domain with auto-generated SSL
@@ -203,7 +188,7 @@ Dockside configuration lives under `~/.dockside/config/` on the host (mounted at
 
 Getting set up involves three main steps:
 
-- **[Profiles](setup.md#profiles)**: define the types of devcontainer your team can launch — which Docker images, networks, runtimes, and IDE options are available. Dockside ships several example profiles (`alpine.json`, `debian.json`, `dockside.json`, and others) to get you started. Manage them through the **Admin UI** (`/admin/profiles`, requires `manageProfiles`) or the `dockside profile` CLI; editing the `.json` files directly remains an advanced/offline option.
+- **[Profiles](setup.md#profiles)**: define the types of devcontainer your team can launch — which Docker images, networks, runtimes, and IDE options are available. Dockside ships several example profiles (`400-linux.json`, `300-nginx.json`, `900-dockside.json`, and others) to get you started. Manage them through the **Admin UI** (`/admin/profiles`, requires `manageProfiles`) or the `dockside profile` CLI; editing the `.json` files directly remains an advanced/offline option.
 - **[Users and Roles](setup.md#users)**: manage team members and roles through the **Admin UI** (`/admin/users`, `/admin/roles`, requires `manageUsers`) or the `dockside user` / `dockside role` CLI — assign a role (`admin` or a custom role) to control what each user can do and which profiles they can deploy. The `manageUsers` / `manageProfiles` permissions delegate administration to non-`admin` roles. The underlying `users.json` / `passwd` / `roles.json` files can still be edited directly as an advanced/offline method.
 - **[SSH keys](extensions/ssh.md)**: add each user's SSH public key(s) — via the **Account UI** (their own keys), the Admin UI, or the `dockside user` CLI — so Dockside auto-populates `~/.ssh/authorized_keys` in every devcontainer they own or are shared on. Users then follow the one-click **SSH Setup** instructions in the Dockside UI to configure their `~/.ssh/config` and install the [wstunnel](https://github.com/erebe/wstunnel) helper. After that, SSHing into any devcontainer — and using VS Code Remote SSH or JetBrains Remote Development — works seamlessly with no extra steps.
 

@@ -19,6 +19,10 @@ REFUSES an invalid request rather than silently accepting it. Driven through the
             OWN admin-granting role (lock-out via a custom, non-'admin' role + its user).
   Group E — reads of non-existent entities: getUser / getRole / getProfile must 404 on a
             name no fixture creates, rather than returning an empty or fabricated record.
+  Group F — names that could pass for a container ID: a bare 12- or 64-character hex
+            devtainer name is refused.
+  Group G — profile router protocols: a router whose protocol is anything but http or
+            https (here, one carrying its own host) is refused at profile create.
 
 If the server does NOT reject one of these, the corresponding test fails — surfacing a
 server-side validation gap rather than letting it pass silently.
@@ -234,6 +238,51 @@ class RejectionTests(TestCase):
         self.assert_api_error(
             lambda: self.admin._run('profile', 'get', _ABSENT))
 
+    # ── Group F: names that could pass for a container ID ───────────────────────
+    # Docker resolves an exact container name before an ID prefix, and Dockside
+    # addresses each container by its 12-character short ID, so a devtainer named
+    # as a bare 12- or 64-character hex string could receive calls meant for
+    # another. These names fit the name grammar (a letter, then letters/digits),
+    # so only the hex check refuses them. They carry no run suffix: a suffix would
+    # make them non-hex.
+
+    def test_22_create_hex_short_id_name(self):
+        name = 'abcdef012345'
+        self.register_cleanup(name)
+        self.assert_api_error(
+            lambda: self.admin.create(profile=self.test_profile_alpine, name=name, no_wait=True))
+
+    def test_23_create_hex_full_id_name(self):
+        name = 'f' + '0123456789abcdef' * 3 + '0123456789abcde'
+        self.register_cleanup(name)
+        self.assert_api_error(
+            lambda: self.admin.create(profile=self.test_profile_alpine, name=name, no_wait=True))
+
+    # ── Group G: profile router protocols ───────────────────────────────────────
+    # A router's protocol becomes the scheme of the proxy target nginx is handed, so
+    # a value carrying its own host would redirect the router's traffic.
+
+    def test_24_profile_router_protocol_with_host(self):
+        import json
+        import tempfile
+        name = self._sfx('inttest-rej-protocol')
+        spec = self.admin._run('profile', 'get', self.test_profile_alpine)
+        spec.pop('id', None)
+        spec['name'] = f'Integration Test - Bad Protocol [{name}]'
+        spec['routers'][0]['https']['protocol'] = 'http://example.invalid/x?'
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump(spec, f)
+            path = f.name
+        try:
+            self.assert_api_error(
+                lambda: self.admin._run('profile', 'create', name, '--from-json', path))
+        finally:
+            os.unlink(path)
+            try:
+                self.admin._run('profile', 'remove', '--force', name)
+            except Exception:
+                pass
+
 
 class RemoveRunningDevtainerTests(TestCase):
     """A running devtainer cannot be removed: the server refuses (Docker's own 409, surfaced),
@@ -263,7 +312,7 @@ class RemoveRunningDevtainerTests(TestCase):
             except Exception:
                 pass
 
-    def test_22_remove_running_is_refused(self):
+    def test_25_remove_running_is_refused(self):
         self.create_and_wait(self.admin, self.test_profile_alpine, self.CONTAINER)
 
         # The assertion only means something if it really is running first.

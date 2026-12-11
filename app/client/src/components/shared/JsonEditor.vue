@@ -47,6 +47,12 @@
       components: {
          JsonEditorVue,
       },
+      // `input` must stay declared here. An undeclared listener falls through
+      // to this component's root <div> as a native DOM listener too, and the
+      // editor's contenteditable fires a native `input` event on every
+      // keystroke, which would then reach the caller's @input handler as a DOM
+      // Event in place of the edited value.
+      emits: ['input'],
       props: {
          value: {
             default: null,

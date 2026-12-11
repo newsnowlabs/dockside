@@ -259,6 +259,20 @@ check_shellcheck() {
     app/scripts/container/launch.sh
     app/scripts/hooks/dockside-self-update.sh
     app/server/example/images/multi-repo-demo/multi-repo-switch-and-serve.sh
+    app/server/example/images/react-nextjs/build.sh
+    app/server/example/images/react-nextjs/entrypoint.sh
+    app/server/example/images/react-vite/build.sh
+    app/server/example/images/react-vite/entrypoint.sh
+    app/server/example/images/vue3/build.sh
+    app/server/example/images/vue3/entrypoint.sh
+    app/server/example/images/vue3-nuxt/build.sh
+    app/server/example/images/vue3-nuxt/entrypoint.sh
+    app/server/example/images/jekyll/build.sh
+    app/server/example/images/jekyll/entrypoint.sh
+    app/server/example/images/svelte/build.sh
+    app/server/example/images/svelte/entrypoint.sh
+    app/server/example/images/hugo/build.sh
+    app/server/example/images/hugo/entrypoint.sh
     build/development/claude-code/statusline.sh
     t/integration/run_tests.sh
     t/integration/harness.sh

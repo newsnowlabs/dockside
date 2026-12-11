@@ -11,13 +11,23 @@ config/
   roles.json
   passwd
   profiles/
-    00-dockside.json
-    03-git-repo.json
-    10-alpine.json
-    11-debian.json
-    30-nginx.json
+    250-git-repo.json
+    300-nginx.json
+    400-linux.json
+    900-dockside.json
     ...
 ```
+
+The Launch menu lists profiles in the order of their file names, so the number at the start of a name sets a profile's place in the menu, and the whole name, without `.json`, is the profile's id. A new launch form starts on the first profile, and the Welcome card offers the first ten. The example profiles use these ranges, leaving room to add a profile between two others:
+
+| Range | Used for | Examples |
+|---|---|---|
+| 000-099 | **Your own profiles**, for your organisation's applications and their bespoke requirements. No example profile uses this range, so yours list first. | |
+| 100s | Applications you configure and use, one number each | `100-ghost`, `101-wordpress` |
+| 200s | Development frameworks you edit the source of, in steps of ten between frameworks, with the numbers between for variations of one, then a profile that clones a Git repository of your choice | `200-react-nextjs`, `210-vue`, `220-jekyll`, `250-git-repo` |
+| 300s | Stock servers | `300-nginx` |
+| 400s | Stock operating-system images | `400-linux`, `450-linux-other-architectures` |
+| 900s | Profiles that run Dockside itself, for developing Dockside, in steps of five; and, last, Dockside's own website | `900-dockside`, `990-dockside-website` |
 
 Dockside automatically checks for and reloads all configuration `.json` files when it finds they have changed. If errors are found within any file, the file will be ignored, and any preexisting file contents retaining in memory will be used, until such time as the file errors are fixed.
 
@@ -109,7 +119,7 @@ Each `options` entry's `type` is either:
 - `"combo"`: like `"select"` — a dropdown menu sourced from `values` (mandatory, non-empty) — but
   editable: any typed value is accepted too, not just one of the listed entries. Good for a "common
   choices, or type your own" field; see the `branch` option in
-  [`03-git-repo.json`](https://github.com/newsnowlabs/dockside/blob/main/app/server/example/config/profiles/03-git-repo.json)
+  [`250-git-repo.json`](https://github.com/newsnowlabs/dockside/blob/main/app/server/example/config/profiles/250-git-repo.json)
   for a working example.
 
 If `default` is set, it pre-fills the input as real, editable text the user can overwrite — it is
@@ -119,7 +129,7 @@ native input hint text, shown only while the field is empty (so it has no visibl
 
 #### Launch-time git branch/PR checkout
 
-The example [`03-git-repo.json`](https://github.com/newsnowlabs/dockside/blob/main/app/server/example/config/profiles/03-git-repo.json) profile builds on `gitURLs` clone-on-launch by adding a single `options` entry with the reserved name `ref`, which may hold a branch name, a PR number, or a full GitHub URL copied straight from the browser. This name is special-cased by `launch.sh`: once the launch-time `gitURL` has been cloned, it interprets `ref` as follows, in order:
+The example [`250-git-repo.json`](https://github.com/newsnowlabs/dockside/blob/main/app/server/example/config/profiles/250-git-repo.json) profile builds on `gitURLs` clone-on-launch by adding a single `options` entry with the reserved name `ref`, which may hold a branch name, a PR number, or a full GitHub URL copied straight from the browser. This name is special-cased by `launch.sh`: once the launch-time `gitURL` has been cloned, it interprets `ref` as follows, in order:
 
 - `https://github.com/<org>/<repo>/pull/<n>` (any trailing path/query/fragment, e.g. `/files`, `?diff=split`, ignored) — treated as PR `<n>`.
 - `https://github.com/<org>/<repo>/tree/<ref>` or `.../commits/<ref>` — treated as a branch. Since a GitHub branch name may itself contain `/`, the URL is inherently ambiguous between "the whole remainder is the branch name" and "part of it is a subdirectory the URL is deep-linking into" — `launch.sh` resolves this by trying progressively shorter prefixes of the remainder against `origin`'s actual branches (via `git ls-remote`) until one matches, starting with the full remainder (which is what matches immediately for the common case: a URL with no subpath). This isn't a guess: git's ref namespace is hierarchical, so `feature` and `feature/foo` can never both exist as branches at the same time, meaning there is exactly one real branch any given remainder could resolve to, and the search finds it.

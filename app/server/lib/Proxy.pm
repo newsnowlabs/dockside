@@ -255,7 +255,8 @@ sub https_server_port ($r) {
 # only; a UI/API-bound request (proxied to bin/app-server - see is_ui_request's own comment)
 # needs the cookie intact, since bin/app-server's own Request->authenticate reads it directly.
 sub upstream_cookie ($r) {
-   my $cookie = $r->header_in('Cookie');
+   # A request with no Cookie header yields '', which proxy_set_header sends as no header.
+   my $cookie = $r->header_in('Cookie') // '';
 
    return $cookie if is_ui_request($r);
 

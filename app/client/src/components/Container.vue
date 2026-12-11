@@ -80,6 +80,7 @@
                   label="Description"
                   :model-value="container.meta.description"
                   readonly
+                  active
                   variant="outlined"
                   autocomplete="off"
                   hide-details
@@ -226,9 +227,8 @@
                   <template v-if="container.permissions.auth.developer && isSelected">
                      <template v-for="opt in options" :key="'option-' + opt.name">
                         <!-- A 'text' option is always a plain free-entry field, even if it also
-                             declares 'values' (permitted, if pointless, by profile validation) -
-                             passing those through would misroute it into ChoiceInput's
-                             commit-on-blur autocomplete branch instead. -->
+                             declares 'values' (profile validation permits it): an empty list makes
+                             ChoiceInput render a plain text field, not a combobox. -->
                         <ChoiceInput v-if="isPrelaunchMode"
                            :label="opt.label"
                            :values="opt.type === 'text' ? [] : (opt.values || [])"

@@ -24,17 +24,12 @@ my $PLACEHOLDERS = {
 sub _placeholders ($self, $value) {
    local $_ = $value;
 
-   # Only ever substitutes when the brace contents are an exact (case-insensitive)
-   # match for one of the known prefixes above - anything else is left untouched,
-   # rather than treated as a malformed placeholder. Profile-author command/hook
-   # scripts routinely contain unrelated curly braces (shell parameter expansion
-   # like ${VAR#pattern}, brace command grouping like `{ cmd; }`, embedded JSON,
-   # awk/printf blocks, ...); since none of those ever happen to equal one of this
-   # short, fixed set of words, requiring an exact match - rather than merely "some
-   # {...} was found" - removes the false-positive collisions without needing a
-   # different delimiter. Trade-off: a typo'd prefix (e.g. '{usre.name}') silently
-   # passes through instead of erroring, since it's indistinguishable from ordinary
-   # script text once unrecognized {...} is no longer treated as a mistake.
+   # Substitutes only where the brace contents are an exact (case-insensitive) match for one of
+   # the known prefixes above; any other {...} is left as it is. Profile commands, mounts and
+   # environment values routinely contain other curly braces - shell parameter expansion like
+   # ${VAR#pattern}, command grouping like `{ cmd; }`, embedded JSON, awk or printf blocks - and
+   # none of those is one of this short, fixed set of words. A mistyped prefix (e.g. '{usre}')
+   # therefore passes through unchanged, being indistinguishable from ordinary script text.
    s/\{([^\}\.]+)(?:\.([^\}]+))?\}/do {
       my $sub = $PLACEHOLDERS->{lc($1)};
       $sub ? $self->$sub($2) : $&;
@@ -127,9 +122,11 @@ sub cmdline_mounts_tmpfs ($self) {
                   $_->{'tmpfs-mode'} ? "mode=$_->{'tmpfs-mode'}" : (),
                   $_->{'tmpfs-uid'} ? "uid=$_->{'tmpfs-uid'}" : (),
                   $_->{'tmpfs-gid'} ? "gid=$_->{'tmpfs-gid'}" : (),
-                  $_->{'tmpfs-noexec'} ? "noexec=$_->{'tmpfs-noexec'}" : (),
-                  $_->{'tmpfs-nosuid'} ? "nosuid=$_->{'tmpfs-nosuid'}" : (),
-                  $_->{'tmpfs-nodev'} ? "nodev=$_->{'tmpfs-nodev'}" : ()
+                  # Bare flags: the tmpfs options string accepts noexec, nosuid and nodev only as
+                  # flags, and docker refuses e.g. 'noexec=1'.
+                  $_->{'tmpfs-noexec'} ? "noexec" : (),
+                  $_->{'tmpfs-nosuid'} ? "nosuid" : (),
+                  $_->{'tmpfs-nodev'} ? "nodev" : ()
                )
             )
          )
