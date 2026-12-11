@@ -1,5 +1,5 @@
 # Demo image for docs/extensions/lifecycle-hooks.md's multi-repo example profiles
-# (05-image-embedded-multi-repo-hook.json, 06-image-embedded-multi-repo-entrypoint.json).
+# (260-image-embedded-multi-repo-hook.json, 265-image-embedded-multi-repo-entrypoint.json).
 #
 # Bakes in two toy "repos" (alpha, beta), each already checked out from its own local bare
 # "upstream" remote - so the example profiles' branch-switch logic exercises real

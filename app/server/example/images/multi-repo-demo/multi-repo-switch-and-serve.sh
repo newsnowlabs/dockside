@@ -1,6 +1,6 @@
 #!/bin/sh
 # Shared switch+(re)start logic for the multi-repo example profiles
-# (05-image-embedded-multi-repo-hook.json, 06-image-embedded-multi-repo-entrypoint.json -
+# (260-image-embedded-multi-repo-hook.json, 265-image-embedded-multi-repo-entrypoint.json -
 # see docs/extensions/lifecycle-hooks.md's "Multi-repo" section). Baked into the demo image
 # by this directory's Dockerfile.
 #
@@ -13,7 +13,7 @@
 #     (Reservation::Launch::cmdline_json, seeded from the same Reservation::_option_env_pairs
 #     _hook_env uses) - so this script reads it exactly the same way there too. {option.<name>}
 #     argv substitution still exists and is still the right tool when a value needs to land
-#     directly in a non-shell binary's own argv (see 04-git-clone-entrypoint.json for that
+#     directly in a non-shell binary's own argv (see 255-git-clone-entrypoint.json for that
 #     case) - it's just not needed here, since this is a shell script reading a variable.
 #
 # Each toy repo is a full git working tree cloned, at image build time, from a local bare

@@ -1,7 +1,7 @@
 {
    "version": 4,
-   "name": "Multi-repo, image-embedded (entrypoint-driven)",
-   "description": "Demonstrates docs/extensions/lifecycle-hooks.md's multi-repo section, entrypoint branch: the same two toy repos as 05-image-embedded-multi-repo-hook.json (see app/server/example/images/multi-repo-demo/), switched by the identical script - but invoked directly from this profile's own command (no hooks declared at all) instead of a hook, so the switch happens once, at container-create time, before the long-running process starts. There is no way to re-switch without recreating the devtainer: with no hooks entry, `dockside hook run` has nothing to dispatch. Build the image first: docker build -t dockside-example-multi-repo:latest app/server/example/images/multi-repo-demo/. The two profiles differ only in their command/hooks fields, so the switch-mechanism choice's effect on re-switchability is directly observable.",
+   "name": "Multi-repo, image-embedded (hook-driven)",
+   "description": "Demonstrates docs/extensions/lifecycle-hooks.md's multi-repo section, hook branch: two toy repos ('alpha', 'beta') already baked into the image (see app/server/example/images/multi-repo-demo/), each independently switchable via its own option, both switched/restarted by a single lifecycle:launch hook - re-runnable at any later point via `dockside hook run <devtainer> lifecycle:launch`, without recreating the container. Build the image first: docker build -t dockside-example-multi-repo:latest app/server/example/images/multi-repo-demo/. Compare to 265-image-embedded-multi-repo-entrypoint.json, which switches the same two repos the same way but once only, at container-create time, via its own command instead of a hook - re-switching there means recreating the devtainer.",
    "active": true,
    "routers": [
       {
@@ -40,6 +40,12 @@
          "placeholder": "e.g. main or feature-x"
       }
    ],
+   "hooks": {
+      "lifecycle:launch": {
+         "script": "/opt/dockside-examples/multi-repo/multi-repo-switch-and-serve.sh",
+         "manual": true
+      }
+   },
    "mounts": {
       "tmpfs": [
          { "dst": "/home/{ideUser}/.ssh", "tmpfs-size": "1M" }
@@ -48,9 +54,5 @@
       "volume": []
    },
    "dockerArgs": ["--memory=512M", "--pids-limit=1000"],
-   "command": [
-      "/bin/sh", "-c",
-
-      "/opt/dockside-examples/multi-repo/multi-repo-switch-and-serve.sh && sleep infinity"
-   ]
+   "command": ["/bin/sh", "-c", "sleep infinity"]
 }

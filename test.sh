@@ -360,7 +360,7 @@ check_json() {
   done
 
   # Example profiles and the example config.json are relaxed JSON with '//' comments (see e.g.
-  # 00-dockside.json) - python3 -m json.tool would reject every one of them, which is exactly
+  # 900-dockside.json) - python3 -m json.tool would reject every one of them, which is exactly
   # why they were never in $json_files above and so went unchecked entirely until this loop was
   # added. Validate with the *actual* function Data.pm uses to load them at runtime -
   # Data::parse_json, which strips '//' comments with its own two regexes before calling

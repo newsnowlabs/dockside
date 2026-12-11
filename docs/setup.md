@@ -24,7 +24,7 @@ The Launch menu lists profiles in the order of their file names, so the number a
 |---|---|---|
 | 000-099 | **Your own profiles**, for your organisation's applications and their bespoke requirements. No example profile uses this range, so yours list first. | |
 | 100s | Applications you configure and use, one number each | `100-ghost`, `101-wordpress` |
-| 200s | Development frameworks you edit the source of, in steps of ten between frameworks, with the numbers between for variations of one, then a profile that clones a Git repository of your choice | `200-react-nextjs`, `210-vue`, `220-jekyll`, `250-git-repo` |
+| 200s | Development frameworks you edit the source of, in steps of ten between frameworks, with the numbers between for variations of one, then a profile that clones a Git repository of your choice, and, in steps of five after it, profiles that switch a repository's branch from an entrypoint or a lifecycle hook | `200-react-nextjs`, `210-vue`, `220-jekyll`, `250-git-repo`, `255-git-clone-entrypoint` |
 | 300s | Stock servers | `300-nginx` |
 | 400s | Stock operating-system images | `400-linux`, `450-linux-other-architectures` |
 | 900s | Profiles that run Dockside itself, for developing Dockside, in steps of five; and, last, Dockside's own website | `900-dockside`, `990-dockside-website` |
