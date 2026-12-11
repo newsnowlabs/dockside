@@ -230,4 +230,17 @@ subtest 'a stop request that cannot be recorded is still answered' => sub {
    like( $warnings, qr/could not record stopRequestedAt.*fixture write failure/, 'and the lost record is logged at warning level' );
 };
 
+subtest 'reading the logs of a devtainer with no container is refused without asking Docker' => sub {
+   my $r = bless { id => 'rid', name => 'devt', data => {}, createStatus => { stage => 'failed', failed => 1 } }, 'Reservation';
+   my $requested = 0;
+   no warnings qw(redefine once);
+   local *Reservation::call_socket_api_sync = sub (@) { $requested++; return undef; };
+
+   my $err = eval { $r->getLogs( { 'stdout' => 1 } ); 1 } ? undef : $@;
+   isa_ok( $err, 'Exception', 'the refusal' );
+   is( $err && $err->status, 409, 'with the status a refused action carries' );
+   like( $err && $err->msg, qr/no container to read logs from/, 'naming what is missing' );
+   is( $requested, 0, 'and no Docker request is made' );
+};
+
 done_testing;

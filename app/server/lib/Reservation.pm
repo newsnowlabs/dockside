@@ -1070,6 +1070,11 @@ sub referencing_reservations ($class, $identifier, $kind) {
 # (see action() below) are the genuinely slow ones; getLogs isn't, so it isn't routed through
 # action() at all.
 sub getLogs ($self, $args = {}) {
+   # A launch that failed, or has not yet created its container, leaves no container id to ask
+   # Docker about. Refused the way action() refuses one, with the same status.
+   die Exception->new( 'msg' => "This devtainer has no container to read logs from", 'status' => 409 )
+      unless length( $self->containerId() // '' );
+
    return $self->load_container_logs({
       'stdout' => is_true($args->{'stdout'}) ? { 'clean_pty' => is_true($args->{'clean_pty'}) } : undef,
       'stderr' => is_true($args->{'stderr'}) ? { 'clean_pty' => is_true($args->{'clean_pty'}) } : undef,
