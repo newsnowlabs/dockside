@@ -1,0 +1,30 @@
+{
+   "version": 2,
+   "name": "Dockside website (Jekyll)",
+   "active": true,
+   "routers": [
+      {
+         "name": "www",
+         "prefixes": [ "www" ],
+         "domains": [ "*" ],
+         "https": { "protocol": "http", "port": 8080 },
+         "auth": [ "developer", "owner", "viewer", "user", "containerCookie", "public" ]
+      }
+   ],
+   "networks": [ "*" ],
+   "images": [ "newsnowlabs/dockside-io" ],
+   "unixusers": ["dockside"],
+   "mounts": {
+      "tmpfs": [
+         { "dst": "/home/{ideUser}/.ssh", "tmpfs-size": "1M" }
+      ],
+      "bind": [],
+      "volume": []
+   },
+   "runtimes": [ "*" ],
+   "lxcfs": true,
+   "dockerArgs": ["--memory=2G", "--pids-limit=4000", "--cpus=1"],
+   "command": [
+      "/bin/sh", "-c", "/home/dockside/script/server --incremental & sleep infinity"
+   ]
+}

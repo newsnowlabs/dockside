@@ -2,7 +2,7 @@
 06_git_profile.py — Git URL and the single 'ref' (branch or PR) profile option
 
 Coverage:
-  - launch accepts a gitURL for the example 03-git-repo profile
+  - launch accepts a gitURL for the example 250-git-repo profile
   - launch accepts a single 'ref' profile option holding a branch name, a PR number
     (bare or '#'-prefixed), or a full GitHub branch/PR URL copied from the browser
   - launch accepts alternate allowed images for the profile
@@ -28,7 +28,7 @@ from _ssh_test_common import _DEV1_KEY, run_in_devtainer
 GIT_URL = 'https://github.com/newsnowlabs/dockside.git'
 GH_REPO = 'newsnowlabs/dockside'  # owner/repo for `gh -R` PR queries
 EXPLICIT_BRANCH = 'gh-pages'
-EXPLICIT_PR = '40'  # closed PR from claude/login-use-current-server-pzpOa → main
+EXPLICIT_PR = '40'  # a closed PR in GH_REPO whose head commit is fixed
 GITHUB_TOKEN = os.environ.get('DOCKSIDE_TEST_GITHUB_TOKEN', '')
 REPO_DIR = '/home/dockside/dockside'
 HOME_DIR = '/home/dockside'
@@ -96,10 +96,10 @@ class GitProfileTests(TestCase):
             )
         except CapabilityUnavailable as exc:
             # CapabilityUnavailable = the container-access mechanism is genuinely
-            # unavailable (docker/ssh/wstunnel or key missing) — a legitimate skip. A
-            # plain APIError (e.g. a container-id or proxy/config regression), a
-            # TimeoutExpired, or any other error while inspecting an already-running
-            # container now propagates and fails rather than being skipped.
+            # unavailable (docker/ssh/wstunnel or key missing) — a legitimate skip. Any
+            # other error while inspecting an already-running container (an APIError from
+            # a container-id or proxy/config fault, a TimeoutExpired) propagates and fails
+            # the test.
             self.skip(str(exc))
         self._debug(
             f'inspect done name={name} rc={result.returncode} '
@@ -349,18 +349,18 @@ class GitProfileTests(TestCase):
         disturb an already-checked-out branch.
 
         Guards against the create_git_repo/checkout_git_ref restart bug:
-        create_git_repo previously had no idempotency check, so it unconditionally
-        re-ran `git clone` on every restart - which fails outright into the
-        already-populated directory - spuriously reporting .git-repo-failed and
-        skipping ref checkout on every restart after the first, forever.
+        create_git_repo must have an idempotency check so it does not re-run
+        `git clone` on every restart: `git clone` fails outright into an
+        already-populated directory, which would spuriously report
+        .git-repo-failed and skip ref checkout on every restart after the
+        first, forever.
 
-        checkout_git_ref must also not simply be re-run on restart, not just have
-        its clone-failure fixed: DOCKSIDE_OPTION_REF is fixed at
-        reservation-creation time and can never change, so re-running it on
-        restart has nothing new to do - and would fail loudly (by design, to
-        protect any local work made since) if history has since diverged. head_sha
-        being unchanged below is what confirms it was skipped rather than merely
-        re-running as a no-op.
+        checkout_git_ref must not simply be re-run on restart either:
+        DOCKSIDE_OPTION_REF is fixed at reservation-creation time and can
+        never change, so re-running it on restart has nothing new to do - and
+        would fail loudly (by design, to protect any local work made since) if
+        history has since diverged. head_sha being unchanged below is what
+        confirms it was skipped rather than merely re-running as a no-op.
         """
         name = self._sfx('inttest-git-restart')
         self._create_git_container(

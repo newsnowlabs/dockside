@@ -86,3 +86,20 @@ class EditTests(TestCase):
         self.assert_api_error(
             self.dev2.update, self.CONTAINER_NAME, description='dev2 edit attempt'
         )
+
+    def test_08_viewer_sees_description_but_not_launch_details(self):
+        """A viewer is sent the description, but not the developer-only launch details."""
+        self.admin.update(self.CONTAINER_NAME, description='ready for review',
+                          viewers=self.test_username_viewer)
+        data = self.viewer.get_container(self.CONTAINER_NAME)
+        meta = data.get('meta') or {}
+        self.assert_equal(meta.get('description'), 'ready for review')
+        self.assert_not_in('data', data)
+        self.assert_not_in('developers', meta)
+
+    def test_09_private_flag_stays_a_number(self):
+        """A stored number is written back as a number by a later, unrelated edit."""
+        self.admin._run('edit', self.CONTAINER_NAME, '--private')
+        self.admin.update(self.CONTAINER_NAME, description='second edit')
+        private = (self.admin.get_container(self.CONTAINER_NAME).get('meta') or {}).get('private')
+        self.assert_equal(private, 1, f'expected private as the number 1, got {private!r}')

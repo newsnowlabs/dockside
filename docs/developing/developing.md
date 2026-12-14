@@ -103,21 +103,14 @@ The repo includes a `test.sh` script at the root that validates the codebase bef
 
 Checks performed include:
 - `perl` — syntax check on all `.pm` modules and scripts
-- `vue` — npm production build (webpack)
+- `vue` — npm production build (Vite)
+- `vuetest` — Vue unit tests (Vitest)
 - `eslint` — ESLint on Vue source files
 - `stylelint` — StyleLint on Vue styles
 - `shellcheck` — Bash script validation (severity: error)
 - `json` — JSON/YAML validation on key config files
 
 `./test.sh` is the **static/build** suite (no running server required). Live behaviour — the server API, the `dockside` CLI, devtainer launch/SSH, and the container lifecycle — is exercised by the **integration suite** under `t/integration/` (`bash t/integration/run_tests.sh`), which drives the product through the `dockside` CLI against a real Dockside instance in `local`, `remote`, or `harness` mode. What it can safely exercise depends on the environment (for example, only a `mountIDE:false` container can test this repo's `launch.sh`/IDE changes end-to-end). See [`t/integration/README.md`](../../t/integration/README.md) for the modes, runtime-fixture model, and safety constraints.
-
-## Rebuilding documentation
-
-To rebuild the documentation html, run:
-
-```sh
-~/.local/bin/mkdocs build
-```
 
 ## Building a Dockside image
 

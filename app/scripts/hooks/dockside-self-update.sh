@@ -1,15 +1,15 @@
 #!/bin/bash
 
 # Profile-declared 'lifecycle:launch' hook for Dockside's own self-hosting example profiles
-# (00-dockside.json, 01-dockside-own-ide.json, 91-dockside-sysbox.json,
-# 92-dockside-runcvm.json). See docs/extensions/lifecycle-hooks.md.
+# (900-dockside.json, 905-dockside-own-ide.json, 915-dockside-sysbox.json,
+# 920-dockside-runcvm.json). See docs/extensions/lifecycle-hooks.md.
 #
 # Invoked by launch.sh's run_hook() (see app/scripts/container/launch.sh), as the
 # devtainer's own 'dockside' user, once launch-time git/ssh/gh setup has completed. Auto-fires
 # only once, on this devtainer's genuine first start (wired to 'lifecycle:launch', not
 # 'lifecycle:start' - see Reservation::exec's own comment for that distinction), and is
 # separately re-invokable any time later via `dockside hook run` (this profile's hooks entry
-# for it sets "manual": true). Consumes the same single 'ref' option as the 03-git-repo.json
+# for it sets "manual": true). Consumes the same single 'ref' option as the 250-git-repo.json
 # example profile, but - because this repo is baked into the image rather than cloned via
 # gitURLs - via a hook instead of launch.sh's built-in GIT_URL-gated checkout, since switching
 # Dockside's own branch also requires rebuilding the client and restarting Dockside's own

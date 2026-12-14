@@ -2,7 +2,6 @@ package App;
 
 use v5.36;
 
-use Digest::SHA qw(sha256_hex);
 use URI::Escape;
 use Util qw(flog);
 use Data qw($CONFIG);
@@ -20,10 +19,10 @@ Data::load();
 ####################################################################################################
 #
 # Asset/HTML-fragment helpers, reused by bin/app-server's own $c-native
-# response helpers (_send_branded_page/_render_spa_shell). Every route is
-# natively Mojolicious now (bin/app-server), and nginx no longer perl_requires
+# response helpers (_send_branded_page/_render_spa_shell). All routes are
+# handled natively by Mojolicious (bin/app-server); nginx does not perl_require
 # this module at all (see Proxy.pm) - only these pure asset/string helpers
-# remain here.
+# live here.
 #
 
 sub get_asset ($filename) {
@@ -44,18 +43,6 @@ sub get_client_asset ($filename) {
    return $contents;
 }
 
-# A short, opaque cache-buster for a built client asset: a hash of its mtime+size (a cheap
-# stat, no file read). It changes on every rebuild — including dev rebuilds with no git
-# commit — so an immutable-cached asset URL is refreshed exactly when the file changes.
-# Not the git version: that wouldn't change on a dev rebuild and needlessly reveals the
-# commit (the version is already in window.dockside.version for traceability). Falls back
-# to 'missing' only if the file is absent (a broken deploy — the asset route 404s too, so
-# the value is moot); that just avoids an undef-interpolation warning at page render.
-sub _asset_version ($filename) {
-   my @st = stat("$CONFIG->{'clientDistPath'}/$filename");
-   return @st ? substr( sha256_hex("$st[9]-$st[7]"), 0, 12 ) : 'missing';
-}
-
 sub get_header ($title = undef) {
    return get_asset('header.html') .
       "   <title>" . ($title // 'Dockside - A dev and staging environment in one - From NewsNow Labs') . "</title>\n" .
@@ -73,16 +60,16 @@ sub log_status ($sub, $json) {
 ####################################################################################################
 
 sub split_args ($queryString) {
-   # Defensive: every current caller (bin/app-server's own _get_args/_query) already
-   # guards against an empty querystring before calling this, but keep tolerating undef
-   # here too, cheaply, rather than depending on every future caller to guard it upstream.
+   # $queryString is undef whenever the request URL has no query string at all;
+   # treat that the same as an empty string.
    $queryString //= '';
 
-   # Split querystring-style arguments, and unescape them
-   my %hash = map { uri_unescape($_) } split( /[=&]/, $queryString );
-
-   # Map once more to eliminate any hash key mapping to undef
-   return { map { $_ // '' } %hash };
+   # Split into '&'-separated pairs, each pair at its first '=', and unescape both halves. A
+   # pair with nothing after its '=' ('key='), or with no '=' at all ('key'), maps the key to ''.
+   return { map {
+      my ( $k, $v ) = split( /=/, $_, 2 );
+      ( uri_unescape($k), uri_unescape( $v // '' ) )
+   } grep { length } split( /&/, $queryString ) };
 }
 
 1;

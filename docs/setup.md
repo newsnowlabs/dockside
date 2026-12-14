@@ -11,13 +11,23 @@ config/
   roles.json
   passwd
   profiles/
-    00-dockside.json
-    03-git-repo.json
-    10-alpine.json
-    11-debian.json
-    30-nginx.json
+    250-git-repo.json
+    300-nginx.json
+    400-linux.json
+    900-dockside.json
     ...
 ```
+
+The Launch menu lists profiles in the order of their file names, so the number at the start of a name sets a profile's place in the menu, and the whole name, without `.json`, is the profile's id. A new launch form starts on the first profile, and the Welcome card offers the first ten. The example profiles use these ranges, leaving room to add a profile between two others:
+
+| Range | Used for | Examples |
+|---|---|---|
+| 000-099 | **Your own profiles**, for your organisation's applications and their bespoke requirements. No example profile uses this range, so yours list first. | |
+| 100s | Applications you configure and use, one number each | `100-ghost`, `101-wordpress` |
+| 200s | Development frameworks you edit the source of, in steps of ten between frameworks, with the numbers between for variations of one, then a profile that clones a Git repository of your choice, and, in steps of five after it, profiles that switch a repository's branch from an entrypoint or a lifecycle hook | `200-react-nextjs`, `210-vue`, `220-jekyll`, `250-git-repo`, `255-git-clone-entrypoint` |
+| 300s | Stock servers | `300-nginx` |
+| 400s | Stock operating-system images | `400-linux`, `450-linux-other-architectures` |
+| 900s | Profiles that run Dockside itself, for developing Dockside, in steps of five; and, last, Dockside's own website | `900-dockside`, `990-dockside-website` |
 
 Dockside automatically checks for and reloads all configuration `.json` files when it finds they have changed. If errors are found within any file, the file will be ignored, and any preexisting file contents retaining in memory will be used, until such time as the file errors are fixed.
 
@@ -71,7 +81,7 @@ The currently-supported root properties within a profile are:
 | options | dynamic user-input fields displayed in the launch form; each entry has `name`, `label`, `type`, `default`, `placeholder`, and (for `type: "select"`/`"combo"`) `values` sub-fields; values are injected into the container as `DOCKSIDE_OPTION_<NAME>` environment variables or via `entrypoint` or `command` placeholders of form `{option.<NAME>}` | optional | `[]` | `[{"name": "branch", "label": "Branch", "type": "combo", "default": "", "values": ["main"], "placeholder": "main, or type another branch name"}]`
 | [hooks](extensions/lifecycle-hooks.md) | named in-image hook scripts. Keys are either a reserved `lifecycle:<event>` name (only `lifecycle:launch`/`lifecycle:start` are implemented - auto-run once launch-time git/ssh/gh setup completes) or any custom name (lowercase, hyphens allowed) for an on-demand-only action; each value is an Object with `script` (absolute in-image path, mandatory) and, for reserved lifecycle names only, `manual` (may this hook also be run on demand via `dockside hook run`, in addition to its automatic invocation? custom hooks are always on-demand-runnable and must not set this) | optional | `{}` | `{"lifecycle:launch": {"script": "/opt/myapp/hooks/on-launch.sh", "manual": true}, "update": {"script": "/opt/myapp/hooks/on-update.sh"}}`
 | runDockerInit | if true, run an init process inside the devtainer | optional | `true` | `true` |
-| dockerArgs | arguments to pass verbatim to docker | optional | `[]` | `["--memory", "2G", "--storage-opt", "size=1.2G","--pids-limit", "4000"]` |
+| dockerArgs | `docker run` style flags applied to the devtainer, each as one `--flag=value` string; the accepted flags are `--memory`, `--pids-limit`, `--cpus`, `--env` and `--stop-timeout` (seconds Docker waits after a stop signal before killing the container), and a profile declaring any other entry fails to launch with a message naming it | optional | `[]` | `["--memory=2G", "--pids-limit=4000", "--stop-timeout=60"]` |
 | lxcfs | whether to mount [lxcfs](extensions/lxcfs.md) | optional | as specified in `config.json` | `true` |
 | security | `docker run` security options | optional | as specified in `config.json` | `{ "apparmor": "unconfined", "seccomp": "unconfined" }` |
 | command | [array] command to run on devtainer launch | mandatory if image does not specify a long-running entrypoint or command | `[]` | `["/bin/sh", "-c", "[ -x \"$(which sudo)\" ] \|\| (apk update && apk add sudo;); sleep infinity"]`
@@ -109,7 +119,7 @@ Each `options` entry's `type` is either:
 - `"combo"`: like `"select"` — a dropdown menu sourced from `values` (mandatory, non-empty) — but
   editable: any typed value is accepted too, not just one of the listed entries. Good for a "common
   choices, or type your own" field; see the `branch` option in
-  [`03-git-repo.json`](https://github.com/newsnowlabs/dockside/blob/main/app/server/example/config/profiles/03-git-repo.json)
+  [`250-git-repo.json`](https://github.com/newsnowlabs/dockside/blob/main/app/server/example/config/profiles/250-git-repo.json)
   for a working example.
 
 If `default` is set, it pre-fills the input as real, editable text the user can overwrite — it is
@@ -119,7 +129,7 @@ native input hint text, shown only while the field is empty (so it has no visibl
 
 #### Launch-time git branch/PR checkout
 
-The example [`03-git-repo.json`](https://github.com/newsnowlabs/dockside/blob/main/app/server/example/config/profiles/03-git-repo.json) profile builds on `gitURLs` clone-on-launch by adding a single `options` entry with the reserved name `ref`, which may hold a branch name, a PR number, or a full GitHub URL copied straight from the browser. This name is special-cased by `launch.sh`: once the launch-time `gitURL` has been cloned, it interprets `ref` as follows, in order:
+The example [`250-git-repo.json`](https://github.com/newsnowlabs/dockside/blob/main/app/server/example/config/profiles/250-git-repo.json) profile builds on `gitURLs` clone-on-launch by adding a single `options` entry with the reserved name `ref`, which may hold a branch name, a PR number, or a full GitHub URL copied straight from the browser. This name is special-cased by `launch.sh`: once the launch-time `gitURL` has been cloned, it interprets `ref` as follows, in order:
 
 - `https://github.com/<org>/<repo>/pull/<n>` (any trailing path/query/fragment, e.g. `/files`, `?diff=split`, ignored) — treated as PR `<n>`.
 - `https://github.com/<org>/<repo>/tree/<ref>` or `.../commits/<ref>` — treated as a branch. Since a GitHub branch name may itself contain `/`, the URL is inherently ambiguous between "the whole remainder is the branch name" and "part of it is a subdirectory the URL is deep-linking into" — `launch.sh` resolves this by trying progressively shorter prefixes of the remainder against `origin`'s actual branches (via `git ls-remote`) until one matches, starting with the full remainder (which is what matches immediately for the common case: a URL with no subpath). This isn't a guess: git's ref namespace is hierarchical, so `feature` and `feature/foo` can never both exist as branches at the same time, meaning there is exactly one real branch any given remainder could resolve to, and the search finds it.
@@ -184,7 +194,7 @@ A devtainer can be shared with other users by listing them in the Viewers list o
 - Can edit: description, viewers list, developers list, IDE, access modes, and network
 
 **Named viewers**:
-- Can view and list the devtainer 
+- Can view and list the devtainer, seeing its owner, description and viewers list, but not its developers list or launch details (image, git URL, IDE, options)
 - Can access routers whose active mode is `viewer`, `user`, or `public`
 - **Cannot** access the IDE or SSH router — these are always restricted to `owner`/`developer`
 - **Cannot** edit any container properties (description, viewers, developers, access mode, network, IDE)
@@ -226,7 +236,7 @@ A user record specifies:
     - `auth`: the auth/access levels the user is permitted to specify for a devtainer's router, subject also to the devtainer's profile (object or array)
 - `ssh`:
     - `publicKeys`: a map of named ssh public key strings (e.g. `{ "laptop": "ssh-rsa ..." }`) that will be automatically written to devtainers' `~/.ssh/authorized_keys` files for devtainers owned by, or shared with, the user (as 'developer'); individual keys can be added/removed via the CLI with `--set ssh.publicKeys.keyname="ssh-rsa ..."` and `--set ssh.publicKeys.keyname=`
-    - `keypairs`: a map of named keypair objects — an arbitrary `{ name: { public, private } }` map (the name `*` is a valid legacy key name, no longer the only one supported), each entry having `public` and `private` properties. **All** complete pairs are loaded into the devtainer's ssh-agent at launch; an incomplete or malformed entry is skipped, with a warning surfaced in the devtainer terminal. Add/remove via the CLI with `--set ssh.keypairs.<name>.public=...` / `--set ssh.keypairs.<name>.private=@<file>` and `--unset ssh.keypairs.<name>` (e.g. `{"*": {"public": "ssh-ed25519 AAAA... me@team", "private": "-----BEGIN OPENSSH PRIVATE KEY-----\n...\n-----END OPENSSH PRIVATE KEY-----\n"}, "github": {"public": "...", "private": "..."}}`)
+    - `keypairs`: a map of named keypair objects — an arbitrary `{ name: { public, private } }` map (the name `*` remains a valid key name, alongside others also supported), each entry having `public` and `private` properties. **All** complete pairs are loaded into the devtainer's ssh-agent at launch; an incomplete or malformed entry is skipped, with a warning surfaced in the devtainer terminal. Add/remove via the CLI with `--set ssh.keypairs.<name>.public=...` / `--set ssh.keypairs.<name>.private=@<file>` and `--unset ssh.keypairs.<name>` (e.g. `{"*": {"public": "ssh-ed25519 AAAA... me@team", "private": "-----BEGIN OPENSSH PRIVATE KEY-----\n...\n-----END OPENSSH PRIVATE KEY-----\n"}, "github": {"public": "...", "private": "..."}}`)
 - `gh_token`: an optional GitHub Personal Access Token (string); when set, the token is passed as the `GH_TOKEN` environment variable into every container launched by or shared with the user, enabling the bundled `gh` CLI to authenticate automatically (e.g. for `gh pr checkout`)
 
 Each team member needs a user record and a password. Create them through the Admin UI or `dockside user create` (which writes both); editing `users.json` and [`passwd`](#passwords) directly is the advanced/offline alternative.
